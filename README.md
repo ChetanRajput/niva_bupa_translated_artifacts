@@ -1,0 +1,1 @@
+# niva_bupa_translated_artifacts
