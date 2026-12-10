@@ -15,28 +15,18 @@ jobName = 'policy_member_premium_ohi'
 CONTEXT_TYPES = {'dayscount': 'Integer',
  'dbclass': 'String',
  'dbdatabase': 'String',
- 'dbdriver': 'String',
- 'dbport': 'String',
  'dbschema': 'String',
- 'dbserver': 'String',
  'dbservicename': 'String',
- 'dbusername': 'String',
  'enddateload': 'String',
  'fromemail': 'String',
  'fullload': 'Boolean',
  'incrementalload': 'Boolean',
- 'javaurl': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
- 'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'last_load_date': 'String',
  'load_from_date': 'String',
@@ -44,10 +34,6 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'source_table_name': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
- 'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'table_name': 'String',
  'target_table_name': 'String',
  'incremental_end_datetime': 'String',
@@ -61,39 +47,25 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
 CONTEXT_DEFAULTS = {'dayscount': None,
  'dbclass': None,
  'dbdatabase': None,
- 'dbdriver': None,
- 'dbport': None,
  'dbschema': None,
- 'dbserver': None,
  'dbservicename': None,
- 'dbusername': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'javaurl': None,
  'saltkey': None,
- 'secretkey': None,
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
- 'targetdbport': '5432',
- 'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'consultant.surajvishwakarma@nivabupa.com,Kishor.Kalaskar@nivabupa.com',
+ 'toemail': None,
  'last_load_date': None,
  'load_from_date': None,
  'source_system': 'OHI_POLICY',
  'source_table_name': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'OHI_POLICY',
- 'sourcedbport': '5432',
- 'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'table_name': None,
  'target_table_name': 'policy_member_premium',
  'incremental_end_datetime': None,
@@ -109,6 +81,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -1515,6 +1488,7 @@ WHERE
   AND CAST(f.transaction_date AS DATE) <= CURRENT_DATE
 """), ['transaction_id', 'policy_no', 'member_id', 'transaction_desc', 'transaction_date', 'cont_no', 'transaction_type', 'create_date_src', 'last_upd_date', 'upd_date_src', 'etl_update_date', 'nop', 'net_premium', 'gross_premium'])
     df_row14 = talend_schema(df_row14, [('transaction_id', 'String'), ('policy_no', 'String'), ('member_id', 'String'), ('transaction_desc', 'String'), ('transaction_date', 'Date'), ('cont_no', 'String'), ('transaction_type', 'String'), ('create_date_src', 'Date'), ('last_upd_date', 'Date'), ('upd_date_src', 'Date'), ('etl_update_date', 'Date'), ('nop', 'Integer'), ('net_premium', 'BigDecimal'), ('gross_premium', 'BigDecimal')])
+    df_row14 = java_trim(df_row14, ['transaction_id', 'policy_no', 'member_id', 'transaction_desc', 'cont_no', 'transaction_type'])  # Talend trims these on read
     # --- tMap tMap_3
     _m = df_row14.alias('row14')
     _lk = df_row12.alias('row12')
@@ -1585,13 +1559,16 @@ def sj_tDBInput_6():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -18,13 +18,8 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'table_name': 'String',
  'target_table_name': 'String',
  'context_file_path': 'String',
- 'dbclass': 'String',
- 'dbdriver': 'String',
- 'dbusername': 'String',
- 'javaurl': 'String',
  'last_load_date': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'proceed_flag': 'Boolean',
  'last_load_date_control_lookup': 'String',
  'last_load_date_control_main': 'String',
@@ -44,10 +39,7 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'max_rejection_id': 'Integer',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
@@ -56,17 +48,10 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'targetdbmainschema2': 'String',
  'targetdbmainschema3': 'String',
  'targetdbmainschema4': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
- 'targetjavaurl1': 'String',
- 'targetdbserver1': 'String',
- 'targetdbport1': 'String',
  'targetdbdatabase1': 'String',
  'targetdbmainschema1': 'String',
- 'targetdbusername1': 'String',
  'targetdblogschema1': 'String',
  'target_table_name1': 'String',
  'incremental_end_datetime': 'String',
@@ -84,13 +69,8 @@ CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'table_name': None,
  'target_table_name': 'fact_policy_premium_esr',
  'context_file_path': None,
- 'dbclass': None,
- 'dbdriver': None,
- 'dbusername': None,
- 'javaurl': None,
  'last_load_date': None,
  'saltkey': None,
- 'secretkey': None,
  'proceed_flag': None,
  'last_load_date_control_lookup': None,
  'last_load_date_control_main': None,
@@ -104,16 +84,13 @@ CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'sourcedbmainschema2': None,
  'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'max_rejection_id': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'cur_sales',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.186',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.186/postgres?',
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'postgres',
@@ -122,17 +99,10 @@ CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'targetdbmainschema2': None,
  'targetdbmainschema3': None,
  'targetdbmainschema4': None,
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
- 'targetjavaurl1': None,
- 'targetdbserver1': None,
- 'targetdbport1': None,
+ 'toemail': None,
  'targetdbdatabase1': None,
  'targetdbmainschema1': None,
- 'targetdbusername1': None,
  'targetdblogschema1': None,
  'target_table_name1': None,
  'incremental_end_datetime': None,
@@ -149,6 +119,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword1 = get_secret(dbutils, 'targetdbpassword1', env)  # enable if a non-Delta source needs it
@@ -483,6 +454,7 @@ GROUP BY
   am.agent_channel_code
 """), ['business_model', 'si_type', 'product_type', 'business_type', 'policy_status', 'product_code', 'transaction_reporting_date', 'transaction_date', 'policy_issuance_date', 'policy_start_date', 'agent_code', 'emp_code', 'transaction_desc', 'transaction_type', 'deletion_status', 'product_name', 'port_flag', 'channel_name', 'sub_channel_name', 'sourcing_sub_segment_name', 'net_premium', 'policy_nol', 'nop', 'source_application', 'sourcing_segment_name', 'agent_channel_code'])
     df_row2 = talend_schema(df_row2, [('business_model', 'String'), ('si_type', 'String'), ('product_type', 'String'), ('business_type', 'String'), ('policy_status', 'String'), ('product_code', 'String'), ('transaction_reporting_date', 'Date'), ('transaction_date', 'Date'), ('policy_issuance_date', 'Date'), ('policy_start_date', 'Date'), ('agent_code', 'String'), ('emp_code', 'String'), ('transaction_desc', 'String'), ('transaction_type', 'String'), ('deletion_status', 'String'), ('product_name', 'String'), ('port_flag', 'Boolean'), ('channel_name', 'String'), ('sub_channel_name', 'String'), ('sourcing_sub_segment_name', 'String'), ('net_premium', 'BigDecimal'), ('policy_nol', 'BigDecimal'), ('nop', 'BigDecimal'), ('source_application', 'String'), ('sourcing_segment_name', 'String'), ('agent_channel_code', 'String')])
+    df_row2 = java_trim(df_row2, ['business_model', 'si_type', 'product_type', 'business_type', 'policy_status', 'product_code', 'agent_code', 'emp_code', 'transaction_desc', 'transaction_type', 'deletion_status', 'product_name', 'channel_name', 'sub_channel_name', 'sourcing_sub_segment_name', 'source_application', 'sourcing_segment_name', 'agent_channel_code'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_3 (segment_mapping)
     df_row1 = by_position(read_sql(f"""
 SELECT DISTINCT
@@ -611,13 +583,16 @@ def sj_tJava_4():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -27,20 +27,13 @@ CONTEXT_TYPES = {'TMINUS1': 'String',
  'fromemail': 'String',
  'fullload': 'Boolean',
  'dayscount': 'Integer',
- 'targetdbport': 'String',
- 'targetdbusername': 'String',
  'targetdblogschema': 'String',
  'context_file_path': 'String',
- 'sourcejavaurl': 'String',
  'source_system': 'String',
- 'sourcedbserver': 'String',
  'sourcedbmainschema': 'String',
  'startdateload': 'String',
  'targetdbdatabase': 'String',
- 'sourcedbport': 'String',
- 'sourcedbusername': 'String',
  'toemail': 'String',
- 'targetjavaurl': 'String',
  'source_system2': 'String',
  'sourcedbmainschema2': 'String',
  'endtime': 'Date',
@@ -66,23 +59,16 @@ CONTEXT_DEFAULTS = {'TMINUS1': '2024-12-26 23:59:59',
  'table_name': None,
  'last_load_date': None,
  'incrementalload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'dayscount': None,
- 'targetdbport': '5432',
- 'targetdbusername': '@@REDACTED@@',
  'targetdblogschema': 'log_db',
  'context_file_path': None,
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'source_system': 'INFINITY',
- 'sourcedbserver': '172.23.119.185',
  'sourcedbmainschema': 'INFINITY',
  'startdateload': None,
  'targetdbdatabase': 'postgres',
- 'sourcedbport': '5432',
- 'sourcedbusername': '@@REDACTED@@',
- 'toemail': 'Nitu.Kumari4@nivabupa.com',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
+ 'toemail': None,
  'source_system2': None,
  'sourcedbmainschema2': None,
  'endtime': None,
@@ -489,6 +475,7 @@ WHERE
   pm.`CreatedDate` > '{context.last_load_date}'
 """), ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'dob', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'occupation_code', 'member_number', 'memberid', 'suminsured', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])
     df_row7 = talend_schema(df_row7, [('application_number', 'String'), ('is_proposer', 'String'), ('first_name', 'String'), ('last_name', 'String'), ('middle_name', 'String'), ('title_code', 'String'), ('member_name', 'String'), ('gender', 'String'), ('dob', 'Date'), ('address1', 'String'), ('address2', 'String'), ('address3', 'String'), ('pincode', 'String'), ('membership_number', 'String'), ('relation_code', 'String'), ('email', 'String'), ('mobile1', 'String'), ('mobile2', 'String'), ('city', 'String'), ('occupation_code', 'Integer'), ('member_number', 'String'), ('memberid', 'Integer'), ('suminsured', 'Double'), ('coi_number', 'String'), ('relationship', 'String'), ('member_title', 'String'), ('relationship_code', 'String'), ('createdby', 'String'), ('updatedby', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('partner_code', 'String'), ('business_type_flag', 'String'), ('deletion_status', 'String'), ('source_application', 'String')])
+    df_row7 = java_trim(df_row7, ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'member_number', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])  # Talend trims these on read
     # --- tMap tMap_3
     _m = df_row7.alias('row7')
     df_out2 = _m.select(
@@ -606,6 +593,7 @@ WHERE
   OR CAST(pa.`REPLICATIONDATETIME` AS DATE) BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
 """), ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'dob', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'occupation_code', 'member_number', 'memberid', 'suminsured', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])
     df_HSL = talend_schema(df_HSL, [('application_number', 'String'), ('is_proposer', 'String'), ('first_name', 'String'), ('last_name', 'String'), ('middle_name', 'String'), ('title_code', 'String'), ('member_name', 'String'), ('gender', 'String'), ('dob', 'Date'), ('address1', 'String'), ('address2', 'String'), ('address3', 'String'), ('pincode', 'String'), ('membership_number', 'String'), ('relation_code', 'String'), ('email', 'String'), ('mobile1', 'String'), ('mobile2', 'String'), ('city', 'String'), ('occupation_code', 'Integer'), ('member_number', 'String'), ('memberid', 'Integer'), ('suminsured', 'Double'), ('coi_number', 'String'), ('relationship', 'String'), ('member_title', 'String'), ('relationship_code', 'String'), ('createdby', 'String'), ('updatedby', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('partner_code', 'String'), ('business_type_flag', 'String'), ('deletion_status', 'String'), ('source_application', 'String')])
+    df_HSL = java_trim(df_HSL, ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'member_number', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])  # Talend trims these on read
     # --- tFileInputDelimited tFileInputDelimited_2 (interim)
     # @@STUB:N62981a9419@@ non_delta_source: tFileInputDelimited is not a Postgres/Delta component (decision D2)
     raise NotImplementedError("N62981a9419: tFileInputDelimited tFileInputDelimited_2, see todo.json")
@@ -725,6 +713,7 @@ WHERE
   OR CAST(pm.`REPLICATIONDATETIME` AS DATE) BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}' /* >=  CURRENT_DATE-{context.incremental_daycount} */
 """), ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'dob', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'occupation_code', 'member_number', 'memberid', 'suminsured', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])
     df_row11 = talend_schema(df_row11, [('application_number', 'String'), ('is_proposer', 'String'), ('first_name', 'String'), ('last_name', 'String'), ('middle_name', 'String'), ('title_code', 'String'), ('member_name', 'String'), ('gender', 'String'), ('dob', 'Date'), ('address1', 'String'), ('address2', 'String'), ('address3', 'String'), ('pincode', 'String'), ('membership_number', 'String'), ('relation_code', 'String'), ('email', 'String'), ('mobile1', 'String'), ('mobile2', 'String'), ('city', 'String'), ('occupation_code', 'Integer'), ('member_number', 'String'), ('memberid', 'Integer'), ('suminsured', 'Double'), ('coi_number', 'String'), ('relationship', 'String'), ('member_title', 'String'), ('relationship_code', 'String'), ('createdby', 'String'), ('updatedby', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('partner_code', 'String'), ('business_type_flag', 'String'), ('deletion_status', 'String'), ('source_application', 'String')])
+    df_row11 = java_trim(df_row11, ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'member_number', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_4 (HSL)
     # schema INFINITY resolved at translation time from context.sourcedbmainschema
     df_row12 = by_position(read_sql(f"""
@@ -735,6 +724,7 @@ WHERE
   partner_code = '{context.partner_code}' AND business_type_flag = 'New Business'
 """), ['application_number'])
     df_row12 = talend_schema(df_row12, [('application_number', 'String')])
+    df_row12 = java_trim(df_row12, ['application_number'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row11.alias('row11')
     _lk = df_row12.alias('row12')
@@ -850,6 +840,7 @@ WHERE
   OR pm.`CreatedDate` > '2020-03-31 00:00:00'
 """), ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'dob', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'occupation_code', 'member_number', 'memberid', 'suminsured', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])
     df_row13 = talend_schema(df_row13, [('application_number', 'String'), ('is_proposer', 'String'), ('first_name', 'String'), ('last_name', 'String'), ('middle_name', 'String'), ('title_code', 'String'), ('member_name', 'String'), ('gender', 'String'), ('dob', 'Date'), ('address1', 'String'), ('address2', 'String'), ('address3', 'String'), ('pincode', 'String'), ('membership_number', 'String'), ('relation_code', 'String'), ('email', 'String'), ('mobile1', 'String'), ('mobile2', 'String'), ('city', 'String'), ('occupation_code', 'Integer'), ('member_number', 'String'), ('memberid', 'Integer'), ('suminsured', 'Double'), ('coi_number', 'String'), ('relationship', 'String'), ('member_title', 'String'), ('relationship_code', 'String'), ('createdby', 'String'), ('updatedby', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('partner_code', 'String'), ('business_type_flag', 'String'), ('deletion_status', 'String'), ('source_application', 'String')])
+    df_row13 = java_trim(df_row13, ['application_number', 'is_proposer', 'first_name', 'last_name', 'middle_name', 'title_code', 'member_name', 'gender', 'address1', 'address2', 'address3', 'pincode', 'membership_number', 'relation_code', 'email', 'mobile1', 'mobile2', 'city', 'member_number', 'coi_number', 'relationship', 'member_title', 'relationship_code', 'createdby', 'updatedby', 'partner_code', 'business_type_flag', 'deletion_status', 'source_application'])  # Talend trims these on read
     # --- tFileInputDelimited tFileInputDelimited_1 (interim)
     # @@STUB:N582ff1f4a2@@ non_delta_source: tFileInputDelimited is not a Postgres/Delta component (decision D2)
     raise NotImplementedError("N582ff1f4a2: tFileInputDelimited tFileInputDelimited_1, see todo.json")
@@ -912,13 +903,16 @@ WHERE
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

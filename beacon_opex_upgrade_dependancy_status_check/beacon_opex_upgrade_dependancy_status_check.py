@@ -15,24 +15,16 @@ jobName = 'beacon_opex_upgrade_dependancy_status_check'
 CONTEXT_TYPES = {'cn1': 'Integer',
  'cn2': 'Integer',
  'config_file_path': 'String',
- 'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'control_table': 'String',
  'loop_continue': 'Boolean',
  'iteration': 'Integer'}
 CONTEXT_DEFAULTS = {'cn1': None,
  'cn2': None,
  'config_file_path': '"/home/nivanewbi/context_dependencies_check_beacon_opex_upgrade_job.csv"',
- 'targetdbserver': '172.23.119.185',
- 'targetdbport': '5432',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'control_table': 'control',
  'loop_continue': None,
  'iteration': None}  # non-secret values from the Talend context file
@@ -170,13 +162,15 @@ def sj_tDie_1():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tLoop_1()
-    except Exception as _exc:
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tLoop_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

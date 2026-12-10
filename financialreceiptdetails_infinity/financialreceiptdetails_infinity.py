@@ -23,10 +23,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'source_table_name': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -34,10 +31,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejected_count': 'Integer',
@@ -60,10 +54,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'source_table_name': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -71,11 +62,8 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_finance',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
  'rejection_reason': None,
@@ -446,6 +434,7 @@ WHERE
   row_num_RANK = 1
 """), ['pay_transactionnumber', 'coinumber', 'partner_id', 'application_number', 'application_id', 'proposer_name', 'pay_transactiondate', 'Transaction_Ref_num', 'transaction_mode', 'master_policy_number', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime'])
     df_row1 = talend_schema(df_row1, [('pay_transactionnumber', 'String'), ('coinumber', 'String'), ('partner_id', 'String'), ('application_number', 'String'), ('application_id', 'String'), ('proposer_name', 'String'), ('pay_transactiondate', 'Date'), ('Transaction_Ref_num', 'String'), ('transaction_mode', 'String'), ('master_policy_number', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date')])
+    df_row1 = java_trim(df_row1, ['pay_transactionnumber', 'coinumber', 'partner_id', 'application_number', 'application_id', 'proposer_name', 'Transaction_Ref_num', 'transaction_mode', 'master_policy_number'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
     _m = _m.withColumn("__var_app_no_flg", F.when(ISNULL(F.col("row1.application_number")), F.lit(False)).otherwise(F.lit(True)))
@@ -733,6 +722,7 @@ WHERE
   row_num_RANK = 1
 """), ['pay_transactionnumber', 'coinumber', 'partner_id', 'application_number', 'application_id', 'proposer_name', 'pay_transactiondate', 'Transaction_Ref_num', 'transaction_mode', 'master_policy_number', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime'])
     df_row11 = talend_schema(df_row11, [('pay_transactionnumber', 'String'), ('coinumber', 'String'), ('partner_id', 'String'), ('application_number', 'String'), ('application_id', 'String'), ('proposer_name', 'String'), ('pay_transactiondate', 'Date'), ('Transaction_Ref_num', 'String'), ('transaction_mode', 'String'), ('master_policy_number', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date')])
+    df_row11 = java_trim(df_row11, ['pay_transactionnumber', 'coinumber', 'partner_id', 'application_number', 'application_id', 'proposer_name', 'Transaction_Ref_num', 'transaction_mode', 'master_policy_number'])  # Talend trims these on read
     globalMap["tDBInput_4_NB_LINE"] = df_row11.count()
     # --- tMap tMap_5
     _m = df_row11.alias('row11')
@@ -938,15 +928,17 @@ def sj_tLibraryLoad_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tJava_6()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        sj_tLogCatcher_2(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tJava_6, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            sj_tLogCatcher_2(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

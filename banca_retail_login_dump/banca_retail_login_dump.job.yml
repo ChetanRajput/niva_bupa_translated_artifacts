@@ -16,10 +16,6 @@ resources:
           default: ""
         - name: dbclass
           default: ""
-        - name: dbdriver
-          default: ""
-        - name: dbusername
-          default: ""
         - name: enddateload
           default: ""
         - name: endtime
@@ -29,12 +25,10 @@ resources:
         - name: filepath
           default: "\"/home/nivanewbi/context_banca_retail_login_dump.csv\""
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incrementalload
-          default: ""
-        - name: javaurl
           default: ""
         - name: last_load_date
           default: ""
@@ -42,16 +36,8 @@ resources:
           default: "1900-01-01 00:00:00"
         - name: logdbdatabase
           default: "postgres"
-        - name: logdbport
-          default: "5432"
         - name: logdbschema
           default: "log_db"
-        - name: logdbserver
-          default: "172.23.119.186"
-        - name: logdbusername
-          default: "@@REDACTED@@"
-        - name: logjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: max_rejection_id
           default: ""
         - name: new1
@@ -66,8 +52,6 @@ resources:
           default: ""
         - name: saltkey
           default: ""
-        - name: secretkey
-          default: ""
         - name: source_system
           default: ""
         - name: source_system2
@@ -79,14 +63,6 @@ resources:
         - name: sourcedbmainschema
           default: ""
         - name: sourcedbmainschema2
-          default: ""
-        - name: sourcedbport
-          default: ""
-        - name: sourcedbserver
-          default: ""
-        - name: sourcedbusername
-          default: ""
-        - name: sourcejavaurl
           default: ""
         - name: startdateload
           default: ""
@@ -106,22 +82,10 @@ resources:
           default: "dbo"
         - name: targetdbmainschema1
           default: "cur_sales"
-        - name: targetdbport
-          default: "1433"
-        - name: targetdbport1
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.20"
-        - name: targetdbserver1
-          default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetdbusername1
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: ""
         - name: toemail
-          default: "consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;"
+          default: "${var.toemail}"
       tasks:
         - task_key: banca_retail_login_dump
           notebook_task:

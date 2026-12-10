@@ -25,10 +25,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -36,35 +33,24 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
- 'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'last_load_date': 'String',
- 'targetdbusername2': 'String',
- 'targetjavaurl2': 'String',
- 'targetdbserver2': 'String',
- 'targetdbport2': 'String',
  'targetdbdatabase2': 'String',
  'targetdbmainschema2': 'String',
  'config_file_path': 'String',
  'filelocation': 'String',
- 'targetjavaurl1': 'String',
  'ods_data_load_status_table': 'String',
  'target_table_name1': 'String',
  'file_name1': 'String',
  'file_path': 'String',
  'sftp_file_path': 'String',
  'sftp_host': 'String',
- 'sftp_port': 'Integer',
- 'sftp_username': 'String',
  'error_logs_table': 'String',
  'control_table': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
  'endtime': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '01-01-1900 00:00',
@@ -74,10 +60,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'sourcedbdatabase': None,
  'sourcedbmainschema': None,
  'sourcedbmainschema2': None,
- 'sourcedbport': None,
  'sourcedbserver': None,
- 'sourcedbusername': None,
- 'sourcejavaurl': None,
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -85,30 +68,19 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'File_Staging',
- 'targetdbport': '5432',
- 'targetdbserver': '172.23.119.185',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'last_load_date': None,
- 'targetdbusername2': '@@REDACTED@@',
- 'targetjavaurl2': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'targetdbserver2': '172.23.119.186',
- 'targetdbport2': '5432',
  'targetdbdatabase2': 'postgres',
  'targetdbmainschema2': 'cur_mdm_master',
  'config_file_path': '\r\n'
                      '"/home/nivanewbi/etl_prod/neft_excel_upload_prod.csv"',
  'filelocation': '/Data/file_upload',
- 'targetjavaurl1': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'target_table_name1': 'customer_neft',
  'file_name1': None,
  'file_path': '/Data/NEFT_Incremental_Files/',
  'sftp_file_path': '/EDW_AGENCY/NEFT/',
  'sftp_host': '172.23.136.58',
- 'sftp_port': '2823',
- 'sftp_username': '@@REDACTED@@',
  'error_logs_table': 'error_logs',
  'control_table': 'control_prod'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
@@ -513,13 +485,16 @@ def sj_tDie_4():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

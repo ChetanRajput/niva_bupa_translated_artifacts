@@ -20,21 +20,12 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'startdateload': 'String',
  'fromemail': 'String',
  'toemail': 'String',
- 'sourcedbport': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'sourcedbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdbmainschema': 'String',
  'targetdblogschema': 'String',
- 'secretkey': 'String',
  'saltkey': 'String',
- 'dbserver': 'String',
- 'dbport': 'String',
  'dbdatabase': 'String',
  'dbschema': 'String',
  'dbservicename': 'String',
@@ -70,23 +61,14 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'fullload': None,
  'enddateload': None,
  'startdateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
- 'sourcedbport': '5432',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
+ 'fromemail': None,
+ 'toemail': None,
  'sourcedbserver': '172.23.119.185',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
  'targetdbserver': '172.23.119.186',
- 'targetdbport': '5432',
  'targetdbdatabase': 'postgres',
  'targetdbmainschema': 'cur_operations',
  'targetdblogschema': 'log_db',
- 'secretkey': None,
  'saltkey': None,
- 'dbserver': None,
- 'dbport': None,
  'dbdatabase': None,
  'dbschema': None,
  'dbservicename': None,
@@ -120,6 +102,7 @@ context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -170,6 +153,7 @@ GROUP BY
   mr.`APP_NO`
 """), ['application_id', 'application_no', 'application_form_id', 'policy_number', 'wrok_item_entry_date', 'sms_sent_date', 'policy_issuance_date', 'source_application', 'work_item_sequence'])
     df_row4 = talend_schema(df_row4, [('application_id', 'String'), ('application_no', 'String'), ('application_form_id', 'String'), ('policy_number', 'String'), ('wrok_item_entry_date', 'Date'), ('sms_sent_date', 'Date'), ('policy_issuance_date', 'Date'), ('source_application', 'String'), ('work_item_sequence', 'Integer')])
+    df_row4 = java_trim(df_row4, ['application_id', 'application_no', 'application_form_id', 'policy_number', 'source_application'])  # Talend trims these on read
     # --- tMap tMap_4
     _m = df_row4.alias('row4')
     df_full_Load = _m.select(
@@ -588,6 +572,7 @@ GROUP BY
   mr.`APP_NO`
 """), ['application_id', 'application_no', 'application_form_id', 'policy_number', 'wrok_item_entry_date', 'sms_sent_date', 'policy_issuance_date', 'source_application', 'work_item_sequence'])
     df_Maximus = talend_schema(df_Maximus, [('application_id', 'String'), ('application_no', 'String'), ('application_form_id', 'String'), ('policy_number', 'String'), ('wrok_item_entry_date', 'Date'), ('sms_sent_date', 'Date'), ('policy_issuance_date', 'Date'), ('source_application', 'String'), ('work_item_sequence', 'Integer')])
+    df_Maximus = java_trim(df_Maximus, ['application_id', 'application_no', 'application_form_id', 'policy_number', 'source_application'])  # Talend trims these on read
     # --- tMap tMap_2
     _m = df_Maximus.alias('Maximus')
     df_out11 = _m.select(
@@ -654,13 +639,16 @@ FROM `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.SY_SMS_TXN
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_2()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_2()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

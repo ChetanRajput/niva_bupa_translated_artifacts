@@ -14,11 +14,8 @@ set_job_timezone()  # IST like Talend (docs/DECISIONS.md D8)
 jobName = 'claims_cashless_main_mv'
 CONTEXT_TYPES = {'config_file_path': 'String',
  'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'control_table': 'String',
  'targetdbmainschema': 'String',
  'starttime': 'Date',
@@ -39,16 +36,13 @@ CONTEXT_TYPES = {'config_file_path': 'String',
  'labelname': 'String'}
 CONTEXT_DEFAULTS = {'config_file_path': '"/home/nivanewbi/context_claims_cashless_main_mv.csv"',
  'targetdbserver': '172.23.119.186',
- 'targetdbport': '5432',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
  'control_table': 'control_prod',
  'targetdbmainschema': 'cur_claims',
  'starttime': None,
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'toemail': None,
+ 'fromemail': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'last_load_date': None,
  'target_table_name': 'claims_cashless_main_mv',
@@ -339,13 +333,16 @@ def sj_tFixedFlowInput_1():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

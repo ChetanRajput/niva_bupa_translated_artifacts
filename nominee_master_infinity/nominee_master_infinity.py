@@ -23,10 +23,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'source_table_name': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -34,10 +31,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejected_count': 'Integer',
@@ -53,7 +47,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'incremental_end_datetime': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'last_load_date': None,
@@ -62,10 +56,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'source_table_name': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -73,11 +64,8 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_mdm_master',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
  'rejection_reason': None,
@@ -448,6 +436,7 @@ WHERE
   AND pr.`create_datetime_src` >= '2020-04-01 00:00:00' /* and cast(pr.\"create_datetime_src\" as date)<cast(now() as date) */
 """), ['source_application', 'nominee_relationship', 'membership_number', 'coinumber', 'nominee_id', 'nominee_name', 'application_number', 'application_id', 'create_datetime_src', 'upd_datetime_src', 'partner_fls', 'replicationdatetime', 'partner_code'])
     df_row1 = talend_schema(df_row1, [('source_application', 'String'), ('nominee_relationship', 'String'), ('membership_number', 'String'), ('coinumber', 'String'), ('nominee_id', 'String'), ('nominee_name', 'String'), ('application_number', 'String'), ('application_id', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('partner_fls', 'String'), ('replicationdatetime', 'Date'), ('partner_code', 'String')])
+    df_row1 = java_trim(df_row1, ['source_application', 'nominee_relationship', 'membership_number', 'coinumber', 'nominee_id', 'nominee_name', 'application_number', 'application_id', 'partner_fls', 'partner_code'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
     _m = _m.withColumn("__var_app_no_flg", F.when(ISNULL(F.col("row1.application_number")), F.lit(False)).otherwise(F.lit(True)))
@@ -682,6 +671,7 @@ WHERE
   )
 """), ['source_application', 'nominee_relationship', 'membership_number', 'coinumber', 'nominee_id', 'nominee_name', 'application_number', 'application_id', 'create_datetime_src', 'upd_datetime_src', 'partner_fls', 'replicationdatetime', 'partner_code'])
     df_row11 = talend_schema(df_row11, [('source_application', 'String'), ('nominee_relationship', 'String'), ('membership_number', 'String'), ('coinumber', 'String'), ('nominee_id', 'String'), ('nominee_name', 'String'), ('application_number', 'String'), ('application_id', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('partner_fls', 'String'), ('replicationdatetime', 'Date'), ('partner_code', 'String')])
+    df_row11 = java_trim(df_row11, ['source_application', 'nominee_relationship', 'membership_number', 'coinumber', 'nominee_id', 'nominee_name', 'application_number', 'application_id', 'partner_fls', 'partner_code'])  # Talend trims these on read
     globalMap["tDBInput_4_NB_LINE"] = df_row11.count()
     # --- tMap tMap_5
     _m = df_row11.alias('row11')
@@ -796,13 +786,16 @@ def sj_tLibraryLoad_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -18,13 +18,8 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'table_name': 'String',
  'target_table_name': 'String',
  'context_file_path': 'String',
- 'dbclass': 'String',
- 'dbdriver': 'String',
- 'dbusername': 'String',
- 'javaurl': 'String',
  'last_load_date': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'proceed_flag': 'Boolean',
  'last_load_date_control_lookup': 'String',
  'last_load_date_control_main': 'String',
@@ -40,12 +35,8 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'targetdbmainschema2': 'String',
  'targetdbmainschema3': 'String',
  'targetdbmainschema4': 'String',
- 'targetjavaurl1': 'String',
- 'targetdbserver1': 'String',
- 'targetdbport1': 'String',
  'targetdbdatabase1': 'String',
  'targetdbmainschema1': 'String',
- 'targetdbusername1': 'String',
  'targetdblogschema1': 'String',
  'control_table': 'String',
  'dayscount': 'Integer',
@@ -58,19 +49,13 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'rejected_records_table': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'config_file_path': 'String',
  'last_load_date2': 'String',
@@ -83,13 +68,8 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'table_name': None,
  'target_table_name': 'claims_registration_details',
  'context_file_path': None,
- 'dbclass': None,
- 'dbdriver': None,
- 'dbusername': None,
- 'javaurl': None,
  'last_load_date': None,
  'saltkey': None,
- 'secretkey': None,
  'proceed_flag': None,
  'last_load_date_control_lookup': None,
  'last_load_date_control_main': None,
@@ -105,38 +85,28 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'targetdbmainschema2': None,
  'targetdbmainschema3': None,
  'targetdbmainschema4': None,
- 'targetjavaurl1': None,
- 'targetdbserver1': None,
- 'targetdbport1': None,
  'targetdbdatabase1': None,
  'targetdbmainschema1': None,
- 'targetdbusername1': None,
  'targetdblogschema1': None,
  'control_table': 'control_prod',
  'dayscount': None,
  'enddateload': None,
  'error_logs_table': 'error_logs',
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'rejected_records_table': 'rejected_records',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_claims',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'config_file_path': None,
  'last_load_date2': None,
  'incremental_end_datetime': None,
@@ -147,6 +117,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword1 = get_secret(dbutils, 'targetdbpassword1', env)  # enable if a non-Delta source needs it
@@ -778,13 +749,16 @@ WHERE
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

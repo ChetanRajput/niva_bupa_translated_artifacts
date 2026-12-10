@@ -23,10 +23,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'source_table_name': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -34,10 +31,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejected_count': 'Integer',
@@ -49,7 +43,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'rejected_records_table': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'last_load_date': None,
@@ -58,10 +52,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'source_table_name': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -69,11 +60,8 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_mdm_master',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': '0',
  'rejected_count': None,
  'rejection_reason': None,
@@ -448,6 +436,7 @@ LEFT JOIN `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.PV_NETWORK_SET A
   ON ns.`NET_SET_ID` = pns.`NET_SET_ID`
 """), ['CITY_CODE', 'dc_city_edsec', 'CONTACT_PERSON_NAME', 'CONTACT_PERSON_NUMBER', 'CREDIT_PERIOD', 'CTRY_CODE', 'state_name', 'country_name', 'DATE_OF_NOTICE', 'DEACTIVE', 'EFF_FROM', 'EFF_DATE', 'HOSPITAL_GRADE', 'HOSPITAL_SCORE', 'NOOFBEDS', 'PROV_NAME', 'PROV_CODE', 'REPLICATIONDATETIME', 'ROHINIID', 'STATE', 'TERM_DATE', 'TERMINATION_REASON', 'pan_no', 'network_status', 'registration_number', 'UPD_DATE', 'pin_code', 'type_status'])
     df_row1 = talend_schema(df_row1, [('CITY_CODE', 'String'), ('dc_city_edsec', 'String'), ('CONTACT_PERSON_NAME', 'String'), ('CONTACT_PERSON_NUMBER', 'String'), ('CREDIT_PERIOD', 'String'), ('CTRY_CODE', 'String'), ('state_name', 'String'), ('country_name', 'String'), ('DATE_OF_NOTICE', 'Date'), ('DEACTIVE', 'String'), ('EFF_FROM', 'Date'), ('EFF_DATE', 'Date'), ('HOSPITAL_GRADE', 'String'), ('HOSPITAL_SCORE', 'String'), ('NOOFBEDS', 'String'), ('PROV_NAME', 'String'), ('PROV_CODE', 'String'), ('REPLICATIONDATETIME', 'Date'), ('ROHINIID', 'String'), ('STATE', 'String'), ('TERM_DATE', 'Date'), ('TERMINATION_REASON', 'String'), ('pan_no', 'String'), ('network_status', 'String'), ('registration_number', 'String'), ('UPD_DATE', 'Date'), ('pin_code', 'String'), ('type_status', 'String')])
+    df_row1 = java_trim(df_row1, ['CITY_CODE', 'dc_city_edsec', 'CONTACT_PERSON_NAME', 'CONTACT_PERSON_NUMBER', 'CREDIT_PERIOD', 'CTRY_CODE', 'state_name', 'country_name', 'DEACTIVE', 'HOSPITAL_GRADE', 'HOSPITAL_SCORE', 'NOOFBEDS', 'PROV_NAME', 'PROV_CODE', 'ROHINIID', 'STATE', 'TERMINATION_REASON', 'pan_no', 'network_status', 'registration_number', 'pin_code', 'type_status'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
     df_validated_records = _m.select(
@@ -597,6 +586,7 @@ WHERE
   p.`UPD_DATE` >= '{context.last_load_date}'
 """), ['CITY_CODE', 'dc_city_edsec', 'CONTACT_PERSON_NAME', 'CONTACT_PERSON_NUMBER', 'CREDIT_PERIOD', 'CTRY_CODE', 'state_name', 'country_name', 'DATE_OF_NOTICE', 'DEACTIVE', 'EFF_FROM', 'EFF_DATE', 'HOSPITAL_GRADE', 'HOSPITAL_SCORE', 'NOOFBEDS', 'PROV_NAME', 'PROV_CODE', 'REPLICATIONDATETIME', 'ROHINIID', 'STATE', 'TERM_DATE', 'TERMINATION_REASON', 'pan_no', 'network_status', 'registration_number', 'UPD_DATE', 'pin_code', 'type_status'])
     df_row11 = talend_schema(df_row11, [('CITY_CODE', 'String'), ('dc_city_edsec', 'String'), ('CONTACT_PERSON_NAME', 'String'), ('CONTACT_PERSON_NUMBER', 'String'), ('CREDIT_PERIOD', 'String'), ('CTRY_CODE', 'String'), ('state_name', 'String'), ('country_name', 'String'), ('DATE_OF_NOTICE', 'Date'), ('DEACTIVE', 'String'), ('EFF_FROM', 'Date'), ('EFF_DATE', 'Date'), ('HOSPITAL_GRADE', 'String'), ('HOSPITAL_SCORE', 'String'), ('NOOFBEDS', 'String'), ('PROV_NAME', 'String'), ('PROV_CODE', 'String'), ('REPLICATIONDATETIME', 'Date'), ('ROHINIID', 'String'), ('STATE', 'String'), ('TERM_DATE', 'Date'), ('TERMINATION_REASON', 'String'), ('pan_no', 'String'), ('network_status', 'String'), ('registration_number', 'String'), ('UPD_DATE', 'Date'), ('pin_code', 'String'), ('type_status', 'String')])
+    df_row11 = java_trim(df_row11, ['CITY_CODE', 'dc_city_edsec', 'CONTACT_PERSON_NAME', 'CONTACT_PERSON_NUMBER', 'CREDIT_PERIOD', 'CTRY_CODE', 'state_name', 'country_name', 'DEACTIVE', 'HOSPITAL_GRADE', 'HOSPITAL_SCORE', 'NOOFBEDS', 'PROV_NAME', 'PROV_CODE', 'ROHINIID', 'STATE', 'TERMINATION_REASON', 'pan_no', 'network_status', 'registration_number', 'pin_code', 'type_status'])  # Talend trims these on read
     # --- tMap tMap_5
     _m = df_row11.alias('row11')
     df_copyOfvalidated_records = _m.select(
@@ -650,14 +640,16 @@ def sj_tJava_14():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tJava_6()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tJava_6, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

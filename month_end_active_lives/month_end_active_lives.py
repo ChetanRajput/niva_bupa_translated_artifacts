@@ -19,21 +19,11 @@ CONTEXT_TYPES = {'starttime': 'Date',
  'startdateload': 'String',
  'fromemail': 'String',
  'toemail': 'String',
- 'javaurl': 'String',
- 'dbusername': 'String',
- 'dbdriver': 'String',
- 'dbclass': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdbmainschema': 'String',
  'targetdblogschema': 'String',
- 'secretkey': 'String',
  'saltkey': 'String',
- 'dbserver': 'String',
- 'dbport': 'String',
  'dbdatabase': 'String',
  'dbschema': 'String',
  'dbservicename': 'String',
@@ -48,10 +38,6 @@ CONTEXT_TYPES = {'starttime': 'Date',
  'last_load_date': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
- 'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'backsize': 'Integer',
  'out': 'String',
  'max_rejection_id': 'Integer',
@@ -81,23 +67,13 @@ CONTEXT_DEFAULTS = {'starttime': None,
  'fullload': None,
  'enddateload': None,
  'startdateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
- 'toemail': 'consultant.surajvishwakarma@nivabupa.com;consultant.geethathota@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;consultant.krishamakwana@nivabupa.com;Nitu.Kumari4@nivabupa.com',
- 'javaurl': None,
- 'dbusername': None,
- 'dbdriver': None,
- 'dbclass': None,
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
+ 'fromemail': None,
+ 'toemail': None,
  'targetdbserver': '172.23.119.186',
- 'targetdbport': '5432',
  'targetdbdatabase': 'postgres',
  'targetdbmainschema': 'cur_sales',
  'targetdblogschema': 'log_db',
- 'secretkey': None,
  'saltkey': None,
- 'dbserver': None,
- 'dbport': None,
  'dbdatabase': None,
  'dbschema': None,
  'dbservicename': None,
@@ -112,10 +88,6 @@ CONTEXT_DEFAULTS = {'starttime': None,
  'last_load_date': None,
  'sourcedbdatabase': None,
  'sourcedbmainschema': None,
- 'sourcedbport': None,
- 'sourcedbserver': None,
- 'sourcedbusername': None,
- 'sourcejavaurl': None,
  'backsize': None,
  'out': None,
  'max_rejection_id': None,
@@ -145,6 +117,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -542,13 +515,16 @@ def sj_tJava_6():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -27,20 +27,13 @@ CONTEXT_TYPES = {'TMINUS1': 'String',
  'fromemail': 'String',
  'fullload': 'Boolean',
  'dayscount': 'Integer',
- 'targetdbport': 'String',
- 'targetdbusername': 'String',
  'targetdblogschema': 'String',
  'context_file_path': 'String',
- 'sourcejavaurl': 'String',
  'source_system': 'String',
- 'sourcedbserver': 'String',
  'sourcedbmainschema': 'String',
  'startdateload': 'String',
  'targetdbdatabase': 'String',
- 'sourcedbport': 'String',
- 'sourcedbusername': 'String',
  'toemail': 'String',
- 'targetjavaurl': 'String',
  'source_system2': 'String',
  'sourcedbmainschema2': 'String',
  'endtime': 'Date',
@@ -63,23 +56,16 @@ CONTEXT_DEFAULTS = {'TMINUS1': '2025-01-02 23:59:59',
  'table_name': None,
  'last_load_date': None,
  'incrementalload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'dayscount': None,
- 'targetdbport': '5432',
- 'targetdbusername': '@@REDACTED@@',
  'targetdblogschema': 'log_db',
  'context_file_path': None,
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'source_system': 'MAXIMUS',
- 'sourcedbserver': '172.23.119.185',
  'sourcedbmainschema': 'cur_sales',
  'startdateload': None,
  'targetdbdatabase': 'postgres',
- 'sourcedbport': '5432',
- 'sourcedbusername': '@@REDACTED@@',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
+ 'toemail': None,
  'source_system2': None,
  'sourcedbmainschema2': None,
  'endtime': None,
@@ -267,6 +253,7 @@ LEFT JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_product A
   ON dfr.due_policy_number = prod.policy_number
 """), ['due_policy_number', 'due_application_id', 'renewed_application_id', 'application_policy_nol', 'application_gwp', 'renewed_policy_number', 'renewed_policy_status', 'renewed_application_logged_date', 'renewed_policy_end_date', 'renewed_policy_start_date', 'renewed_policy_term_date', 'renewed_gross_premium', 'renewed_net_premium', 'renewed_policy_tenure', 'number_lives_difference', 'policy_tenure_change_flag', 'amount_suminsured_difference', 'product_name', 'card_type_variant', 'varient_change_flag', 'amount_premium_difference', 'policy_si', 'create_datetime_src', 'upd_datetime_src'])
     df_row4 = talend_schema(df_row4, [('due_policy_number', 'String'), ('due_application_id', 'String'), ('renewed_application_id', 'String'), ('application_policy_nol', 'Integer'), ('application_gwp', 'Double'), ('renewed_policy_number', 'String'), ('renewed_policy_status', 'String'), ('renewed_application_logged_date', 'Date'), ('renewed_policy_end_date', 'Date'), ('renewed_policy_start_date', 'Date'), ('renewed_policy_term_date', 'Date'), ('renewed_gross_premium', 'Double'), ('renewed_net_premium', 'Double'), ('renewed_policy_tenure', 'Double'), ('number_lives_difference', 'Double'), ('policy_tenure_change_flag', 'String'), ('amount_suminsured_difference', 'String'), ('product_name', 'String'), ('card_type_variant', 'String'), ('varient_change_flag', 'String'), ('amount_premium_difference', 'Double'), ('policy_si', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date')])
+    df_row4 = java_trim(df_row4, ['due_policy_number', 'due_application_id', 'renewed_application_id', 'renewed_policy_number', 'renewed_policy_status', 'policy_tenure_change_flag', 'amount_suminsured_difference', 'product_name', 'card_type_variant', 'varient_change_flag', 'policy_si'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_7 (policy_master)
     # schema cur_sales resolved at translation time from context.targetdbmainschema
     # schema cur_sales resolved at translation time from context.targetdbmainschema
@@ -282,6 +269,7 @@ WHERE
   pol.business_model = 'B2C'
 """), ['product_name', 'card_type_variant', 'previous_policy_no'])
     df_pol = talend_schema(df_pol, [('product_name', 'String'), ('card_type_variant', 'String'), ('previous_policy_no', 'String')])
+    df_pol = java_trim(df_pol, ['product_name', 'card_type_variant', 'previous_policy_no'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_8 (policy_master)
     # schema cur_sales resolved at translation time from context.targetdbmainschema
     df_pol2 = by_position(read_sql(f"""
@@ -294,6 +282,7 @@ WHERE
   pol.business_model = 'B2C'
 """), ['policy_number', 'net_premium', 'policy_si'])
     df_pol2 = talend_schema(df_pol2, [('policy_number', 'String'), ('net_premium', 'Double'), ('policy_si', 'String')])
+    df_pol2 = java_trim(df_pol2, ['policy_number', 'policy_si'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row4.alias('row4')
     _lk = df_pol.alias('pol')
@@ -663,6 +652,7 @@ WHERE
   )
 """), ['due_policy_number', 'due_application_id', 'renewed_application_id', 'application_policy_nol', 'application_gwp', 'renewed_policy_number', 'renewed_policy_status', 'renewed_application_logged_date', 'renewed_policy_end_date', 'renewed_policy_start_date', 'renewed_policy_term_date', 'renewed_gross_premium', 'renewed_net_premium', 'renewed_policy_tenure', 'number_lives_difference', 'policy_tenure_change_flag', 'amount_suminsured_difference', 'product_name', 'card_type_variant', 'varient_change_flag', 'amount_premium_difference', 'policy_si', 'create_datetime_src', 'upd_datetime_src', 'source_application'])
     df_dfr = talend_schema(df_dfr, [('due_policy_number', 'String'), ('due_application_id', 'String'), ('renewed_application_id', 'String'), ('application_policy_nol', 'Integer'), ('application_gwp', 'Double'), ('renewed_policy_number', 'String'), ('renewed_policy_status', 'String'), ('renewed_application_logged_date', 'Date'), ('renewed_policy_end_date', 'Date'), ('renewed_policy_start_date', 'Date'), ('renewed_policy_term_date', 'Date'), ('renewed_gross_premium', 'Double'), ('renewed_net_premium', 'Double'), ('renewed_policy_tenure', 'Double'), ('number_lives_difference', 'Double'), ('policy_tenure_change_flag', 'String'), ('amount_suminsured_difference', 'String'), ('product_name', 'String'), ('card_type_variant', 'String'), ('varient_change_flag', 'String'), ('amount_premium_difference', 'Double'), ('policy_si', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('source_application', 'String')])
+    df_dfr = java_trim(df_dfr, ['due_policy_number', 'due_application_id', 'renewed_application_id', 'renewed_policy_number', 'renewed_policy_status', 'policy_tenure_change_flag', 'amount_suminsured_difference', 'product_name', 'card_type_variant', 'varient_change_flag', 'policy_si', 'source_application'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_4 (policy_master)
     # schema cur_sales resolved at translation time from context.targetdbmainschema
     # schema cur_sales resolved at translation time from context.targetdbmainschema
@@ -678,6 +668,7 @@ WHERE
   pol.business_model = 'B2C'
 """), ['product_name', 'card_type_variant', 'previous_policy_no'])
     df_pm = talend_schema(df_pm, [('product_name', 'String'), ('card_type_variant', 'String'), ('previous_policy_no', 'String')])
+    df_pm = java_trim(df_pm, ['product_name', 'card_type_variant', 'previous_policy_no'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_6 (policy_master)
     # schema cur_sales resolved at translation time from context.targetdbmainschema
     df_pm2 = by_position(read_sql(f"""
@@ -690,6 +681,7 @@ WHERE
   pol.business_model = 'B2C'
 """), ['policy_number', 'net_premium', 'policy_si'])
     df_pm2 = talend_schema(df_pm2, [('policy_number', 'String'), ('net_premium', 'Double'), ('policy_si', 'String')])
+    df_pm2 = java_trim(df_pm2, ['policy_number', 'policy_si'])  # Talend trims these on read
     # --- tMap tMap_3
     _m = df_dfr.alias('dfr')
     _lk = df_pm.alias('pm')
@@ -919,13 +911,16 @@ WHERE
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

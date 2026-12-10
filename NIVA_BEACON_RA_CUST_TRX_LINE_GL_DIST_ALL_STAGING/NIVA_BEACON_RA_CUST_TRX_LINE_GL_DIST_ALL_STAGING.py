@@ -24,32 +24,21 @@ CONTEXT_TYPES = {'last_load_date': 'String',
  'target_table_name': 'String',
  'dayscount': 'Integer',
  'dbdatabase': 'String',
- 'dbdriver': 'String',
- 'dbport': 'String',
  'dbschema': 'String',
- 'dbserver': 'String',
  'dbservicename': 'String',
- 'dbusername': 'String',
  'enddateload': 'String',
  'fromemail': 'String',
  'fullload': 'Boolean',
  'incrementalload': 'Boolean',
- 'javaurl': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
- 'sourcedbport': 'String',
  'postgre_source_stg_AdditionalParams': 'String',
- 'sourcedbusername': 'String',
  'postgretarget_AdditionalParams': 'String',
  'control': 'String',
  'stg_data_load_status': 'String',
@@ -70,32 +59,21 @@ CONTEXT_DEFAULTS = {'last_load_date': None,
  'target_table_name': None,
  'dayscount': None,
  'dbdatabase': 'PROD',
- 'dbdriver': 'ojdbc8-19.19.0.0.jar',
- 'dbport': '1522',
  'dbschema': None,
- 'dbserver': '10.40.3.192',
  'dbservicename': 'PROD',
- 'dbusername': '@@REDACTED@@',
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'javaurl': 'jdbc:oracle:thin:@(description=(address=(protocol=tcp)(host=10.40.3.192)(port=1522))(connect_data=(service_name=PROD)))',
  'saltkey': None,
- 'secretkey': 'SEcretDwh',
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'beacon',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.185',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
- 'toemail': 'consultant.surajvishwakarma@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;consultant.geethathota@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;Consultant.AvineeshRana@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.srishtirathore@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;consultant.krishamakwana@nivabupa.com',
- 'sourcedbport': None,
+ 'toemail': None,
  'postgre_source_stg_AdditionalParams': None,
- 'sourcedbusername': None,
  'postgretarget_AdditionalParams': None,
  'control': 'control',
  'stg_data_load_status': 'stg_data_load_status',
@@ -109,6 +87,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -754,13 +733,16 @@ def sj_tDBClose_4():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

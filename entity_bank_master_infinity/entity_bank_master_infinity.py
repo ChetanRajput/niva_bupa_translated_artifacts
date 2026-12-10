@@ -18,12 +18,8 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'table_name': 'String',
  'target_table_name': 'String',
  'dbclass': 'String',
- 'dbdriver': 'String',
- 'dbusername': 'String',
- 'javaurl': 'String',
  'last_load_date': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'dayscount': 'Integer',
  'enddateload': 'String',
  'endtime': 'Date',
@@ -39,17 +35,11 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejection_reason': 'String',
  'rejected_count': 'Integer',
- 'sourcedbport': 'String',
- 'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
  'control_table': 'String',
  'ods_data_load_status_table': 'String',
  'error_logs_table': 'String',
@@ -64,16 +54,12 @@ CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
  'table_name': None,
  'target_table_name': 'entity_bank_master_infinity',
  'dbclass': None,
- 'dbdriver': None,
- 'dbusername': None,
- 'javaurl': None,
  'last_load_date': None,
  'saltkey': None,
- 'secretkey': None,
  'dayscount': None,
  'enddateload': None,
  'endtime': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'source_system2': None,
@@ -85,17 +71,11 @@ CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_mdm_master',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?keepalives_idle=60&keepalives_interval=30&keepalives_count=10',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': '0',
  'rejection_reason': None,
  'rejected_count': None,
- 'sourcedbport': '5432',
- 'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
@@ -109,6 +89,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -751,13 +732,16 @@ def sj_tDBConnection_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

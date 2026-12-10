@@ -25,10 +25,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -36,10 +33,6 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
- 'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'sourcedbmainschema3': 'String',
  'source_system3': 'String',
@@ -68,7 +61,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
  'endtime': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '1900-01-01 00:00:00',
@@ -78,10 +71,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
  'sourcedbmainschema2': None,
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -89,11 +79,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
- 'targetdbport': '5432',
- 'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'sourcedbmainschema3': 'File_Staging',
  'source_system3': 'File_Staging',
  'targetdbmainschema2': None,
@@ -892,14 +878,16 @@ FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.rejected_re
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tJava_9()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tJava_9, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

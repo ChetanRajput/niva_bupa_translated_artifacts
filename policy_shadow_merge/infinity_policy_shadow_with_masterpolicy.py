@@ -27,20 +27,13 @@ CONTEXT_TYPES = {'TMINUS1': 'String',
  'fromemail': 'String',
  'fullload': 'Boolean',
  'dayscount': 'Integer',
- 'targetdbport': 'String',
- 'targetdbusername': 'String',
  'targetdblogschema': 'String',
  'context_file_path': 'String',
- 'sourcejavaurl': 'String',
  'source_system': 'String',
- 'sourcedbserver': 'String',
  'sourcedbmainschema': 'String',
  'startdateload': 'String',
  'targetdbdatabase': 'String',
- 'sourcedbport': 'String',
- 'sourcedbusername': 'String',
  'toemail': 'String',
- 'targetjavaurl': 'String',
  'source_system2': 'String',
  'sourcedbmainschema2': 'String',
  'endtime': 'Date',
@@ -65,23 +58,16 @@ CONTEXT_DEFAULTS = {'TMINUS1': '2024-12-17 23:59:59',
  'table_name': None,
  'last_load_date': None,
  'incrementalload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'dayscount': None,
- 'targetdbport': '5432',
- 'targetdbusername': '@@REDACTED@@',
  'targetdblogschema': 'log_db',
  'context_file_path': None,
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'source_system': 'INFINITY',
- 'sourcedbserver': '172.23.119.185',
  'sourcedbmainschema': 'INFINITY',
  'startdateload': None,
  'targetdbdatabase': 'postgres',
- 'sourcedbport': '5432',
- 'sourcedbusername': '@@REDACTED@@',
- 'toemail': 'Nitu.Kumari4@nivabupa.com',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
+ 'toemail': None,
  'source_system2': None,
  'sourcedbmainschema2': None,
  'endtime': None,
@@ -455,6 +441,7 @@ SELECT
 FROM `nivabupa_{env}_infinity_catalog`.nivabupa_infinity_raw.`{context.source_table_name}`
 """), ['auditid', 'applicationnumber', 'masterpolicynumber', 'policystatus', 'remarks', 'riskinceptiondate', 'riskexpirydate', 'createddate', 'updateddate', 'partner_code', 'replicationdatetime', 'deletion_status', 'source_application'])
     df_row7 = talend_schema(df_row7, [('auditid', 'String'), ('applicationnumber', 'String'), ('masterpolicynumber', 'String'), ('policystatus', 'String'), ('remarks', 'String'), ('riskinceptiondate', 'Date'), ('riskexpirydate', 'Date'), ('createddate', 'Date'), ('updateddate', 'Date'), ('partner_code', 'String'), ('replicationdatetime', 'Date'), ('deletion_status', 'String'), ('source_application', 'String')])
+    df_row7 = java_trim(df_row7, ['auditid', 'applicationnumber', 'masterpolicynumber', 'policystatus', 'remarks', 'partner_code', 'deletion_status', 'source_application'])  # Talend trims these on read
     # --- tMap tMap_3
     _m = df_row7.alias('row7')
     df_out1 = _m.select(
@@ -512,6 +499,7 @@ WHERE
   )
 """), ['auditid', 'applicationnumber', 'masterpolicynumber', 'policystatus', 'remarks', 'riskinceptiondate', 'riskexpirydate', 'createddate', 'updateddate', 'partner_code', 'replicationdatetime', 'deletion_status', 'source_application'])
     df_row11 = talend_schema(df_row11, [('auditid', 'String'), ('applicationnumber', 'String'), ('masterpolicynumber', 'String'), ('policystatus', 'String'), ('remarks', 'String'), ('riskinceptiondate', 'Date'), ('riskexpirydate', 'Date'), ('createddate', 'Date'), ('updateddate', 'Date'), ('partner_code', 'String'), ('replicationdatetime', 'Date'), ('deletion_status', 'String'), ('source_application', 'String')])
+    df_row11 = java_trim(df_row11, ['auditid', 'applicationnumber', 'masterpolicynumber', 'policystatus', 'remarks', 'partner_code', 'deletion_status', 'source_application'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row11.alias('row11')
     df_copyOfout1 = _m.select(
@@ -544,13 +532,16 @@ WHERE
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

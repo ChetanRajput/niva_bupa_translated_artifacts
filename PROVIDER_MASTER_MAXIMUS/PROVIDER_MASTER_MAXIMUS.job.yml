@@ -19,7 +19,7 @@ resources:
         - name: error_logs_table
           default: "error_logs"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incrementalload
@@ -46,14 +46,8 @@ resources:
           default: "postgres"
         - name: sourcedbmainschema
           default: "MAXIMUS"
-        - name: sourcedbport
-          default: "5432"
         - name: sourcedbserver
           default: "172.23.119.185"
-        - name: sourcedbusername
-          default: "@@REDACTED@@"
-        - name: sourcejavaurl
-          default: "postgresql://172.23.119.185:5432/postgres?"
         - name: startdateload
           default: ""
         - name: starttime
@@ -68,16 +62,10 @@ resources:
           default: "log_db"
         - name: targetdbmainschema
           default: "cur_mdm_master"
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: toemail
-          default: "sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;"
+          default: "${var.toemail}"
       tasks:
         - task_key: PROVIDER_MASTER_MAXIMUS
           notebook_task:

@@ -14,11 +14,8 @@ set_job_timezone()  # IST like Talend (docs/DECISIONS.md D8)
 jobName = 'group_manual_issuance_b2o'
 CONTEXT_TYPES = {'config_file_path': 'String',
  'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'control_table': 'String',
  'targetdbmainschema': 'String',
  'starttime': 'Date',
@@ -33,16 +30,13 @@ CONTEXT_TYPES = {'config_file_path': 'String',
  'load_from_date': 'String'}
 CONTEXT_DEFAULTS = {'config_file_path': '"/home/nivanewbi/context_group_manual_issuance_b2o_prod.csv"',
  'targetdbserver': '172.23.119.186',
- 'targetdbport': '5432',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
  'control_table': 'control_prod',
  'targetdbmainschema': 'cur_sales',
  'starttime': None,
- 'toemail': 'consultant.surajvishwakarma@nivabupa.com;',
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'toemail': None,
+ 'fromemail': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'last_load_date': None,
  'target_table_name': 'group_manual_issuance_b2o',
@@ -561,12 +555,15 @@ FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.group_manual_issuance
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

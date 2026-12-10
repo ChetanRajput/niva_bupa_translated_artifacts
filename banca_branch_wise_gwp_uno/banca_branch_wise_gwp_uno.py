@@ -20,21 +20,11 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'startdateload': 'String',
  'fromemail': 'String',
  'toemail': 'String',
- 'javaurl': 'String',
- 'dbusername': 'String',
- 'dbdriver': 'String',
- 'dbclass': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdbmainschema': 'String',
  'targetdblogschema': 'String',
- 'secretkey': 'String',
  'saltkey': 'String',
- 'dbserver': 'String',
- 'dbport': 'String',
  'dbdatabase': 'String',
  'dbschema': 'String',
  'dbservicename': 'String',
@@ -49,14 +39,10 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'sourcedbdatabase': 'String',
  'table_name': 'String',
  'source_system2': 'String',
- 'sourcejavaurl': 'String',
  'source_system': 'String',
- 'sourcedbserver': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
  'endtime': 'Date',
- 'sourcedbport': 'String',
- 'sourcedbusername': 'String',
  'last_load_date': 'String',
  'config_file_path': 'String',
  'targetdbmainschema2': 'String'}
@@ -66,23 +52,13 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'fullload': None,
  'enddateload': None,
  'startdateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
- 'toemail': 'Nitu.Kumari4@nivabupa.com',
- 'javaurl': None,
- 'dbusername': None,
- 'dbdriver': None,
- 'dbclass': None,
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': None,
+ 'fromemail': None,
+ 'toemail': None,
  'targetdbserver': '172.23.119.20',
- 'targetdbport': '1433',
  'targetdbdatabase': 'PROD_CRM_Spectrum_Sync',
  'targetdbmainschema': 'dbo',
  'targetdblogschema': 'log_db',
- 'secretkey': None,
  'saltkey': None,
- 'dbserver': None,
- 'dbport': None,
  'dbdatabase': None,
  'dbschema': None,
  'dbservicename': None,
@@ -97,14 +73,10 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'sourcedbdatabase': 'postgres',
  'table_name': None,
  'source_system2': None,
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?tcpKeepAlive=true&socketTimeout=0',
  'source_system': 'ODS',
- 'sourcedbserver': '172.23.119.186',
  'sourcedbmainschema': 'dwh_sales',
  'sourcedbmainschema2': 'cur_sales',
  'endtime': None,
- 'sourcedbport': '5432',
- 'sourcedbusername': '@@REDACTED@@',
  'last_load_date': None,
  'config_file_path': '"/home/nivanewbi/banca_branch_wise_gwp.csv',
  'targetdbmainschema2': None}  # non-secret values from the Talend context file
@@ -113,6 +85,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -263,6 +236,7 @@ SELECT
 FROM `nivabupa_{env}_dwh_sales_catalog`.nivabupa_dwh_sales_raw.banca_branch_wise_gwp_uno
 """), ['sub_channel_name', 'e_branch_code', 'GWP_B2B_APR', 'GWP_B2C_APR', 'GWP_B2O_APR', 'GWP_B2B_MAY', 'GWP_B2C_MAY', 'GWP_B2O_MAY', 'GWP_B2B_JUN', 'GWP_B2C_JUN', 'GWP_B2O_JUN', 'GWP_B2B_JUL', 'GWP_B2C_JUL', 'GWP_B2O_JUL', 'GWP_B2B_AUG', 'GWP_B2C_AUG', 'GWP_B2O_AUG', 'GWP_B2B_SEP', 'GWP_B2C_SEP', 'GWP_B2O_SEP', 'GWP_B2B_OCT', 'GWP_B2C_OCT', 'GWP_B2O_OCT', 'GWP_B2B_NOV', 'GWP_B2C_NOV', 'GWP_B2O_NOV', 'GWP_B2B_DEC', 'GWP_B2C_DEC', 'GWP_B2O_DEC', 'GWP_B2B_JAN', 'GWP_B2C_JAN', 'GWP_B2O_JAN', 'GWP_B2B_FEB', 'GWP_B2C_FEB', 'GWP_B2O_FEB', 'GWP_B2B_MAR', 'GWP_B2C_MAR', 'GWP_B2O_MAR'])
     df_row1 = talend_schema(df_row1, [('sub_channel_name', 'String'), ('e_branch_code', 'String'), ('GWP_B2B_APR', 'BigDecimal'), ('GWP_B2C_APR', 'BigDecimal'), ('GWP_B2O_APR', 'BigDecimal'), ('GWP_B2B_MAY', 'BigDecimal'), ('GWP_B2C_MAY', 'BigDecimal'), ('GWP_B2O_MAY', 'BigDecimal'), ('GWP_B2B_JUN', 'BigDecimal'), ('GWP_B2C_JUN', 'BigDecimal'), ('GWP_B2O_JUN', 'BigDecimal'), ('GWP_B2B_JUL', 'BigDecimal'), ('GWP_B2C_JUL', 'BigDecimal'), ('GWP_B2O_JUL', 'BigDecimal'), ('GWP_B2B_AUG', 'BigDecimal'), ('GWP_B2C_AUG', 'BigDecimal'), ('GWP_B2O_AUG', 'BigDecimal'), ('GWP_B2B_SEP', 'BigDecimal'), ('GWP_B2C_SEP', 'BigDecimal'), ('GWP_B2O_SEP', 'BigDecimal'), ('GWP_B2B_OCT', 'BigDecimal'), ('GWP_B2C_OCT', 'BigDecimal'), ('GWP_B2O_OCT', 'BigDecimal'), ('GWP_B2B_NOV', 'BigDecimal'), ('GWP_B2C_NOV', 'BigDecimal'), ('GWP_B2O_NOV', 'BigDecimal'), ('GWP_B2B_DEC', 'BigDecimal'), ('GWP_B2C_DEC', 'BigDecimal'), ('GWP_B2O_DEC', 'BigDecimal'), ('GWP_B2B_JAN', 'BigDecimal'), ('GWP_B2C_JAN', 'BigDecimal'), ('GWP_B2O_JAN', 'BigDecimal'), ('GWP_B2B_FEB', 'BigDecimal'), ('GWP_B2C_FEB', 'BigDecimal'), ('GWP_B2O_FEB', 'BigDecimal'), ('GWP_B2B_MAR', 'BigDecimal'), ('GWP_B2C_MAR', 'BigDecimal'), ('GWP_B2O_MAR', 'BigDecimal')])
+    df_row1 = java_trim(df_row1, ['sub_channel_name', 'e_branch_code'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
     df_out1 = _m.select(
@@ -792,6 +766,7 @@ GROUP BY
   e_branch_code
 """), ['sub_channel_name', 'e_branch_code', 'GWP_B2B_APR', 'GWP_B2C_APR', 'GWP_B2O_APR', 'GWP_B2B_MAY', 'GWP_B2C_MAY', 'GWP_B2O_MAY', 'GWP_B2B_JUN', 'GWP_B2C_JUN', 'GWP_B2O_JUN', 'GWP_B2B_JUL', 'GWP_B2C_JUL', 'GWP_B2O_JUL', 'GWP_B2B_AUG', 'GWP_B2C_AUG', 'GWP_B2O_AUG', 'GWP_B2B_SEP', 'GWP_B2C_SEP', 'GWP_B2O_SEP', 'GWP_B2B_OCT', 'GWP_B2C_OCT', 'GWP_B2O_OCT', 'GWP_B2B_NOV', 'GWP_B2C_NOV', 'GWP_B2O_NOV', 'GWP_B2B_DEC', 'GWP_B2C_DEC', 'GWP_B2O_DEC', 'GWP_B2B_JAN', 'GWP_B2C_JAN', 'GWP_B2O_JAN', 'GWP_B2B_FEB', 'GWP_B2C_FEB', 'GWP_B2O_FEB', 'GWP_B2B_MAR', 'GWP_B2C_MAR', 'GWP_B2O_MAR'])
     df_row2 = talend_schema(df_row2, [('sub_channel_name', 'String'), ('e_branch_code', 'String'), ('GWP_B2B_APR', 'BigDecimal'), ('GWP_B2C_APR', 'BigDecimal'), ('GWP_B2O_APR', 'BigDecimal'), ('GWP_B2B_MAY', 'BigDecimal'), ('GWP_B2C_MAY', 'BigDecimal'), ('GWP_B2O_MAY', 'BigDecimal'), ('GWP_B2B_JUN', 'BigDecimal'), ('GWP_B2C_JUN', 'BigDecimal'), ('GWP_B2O_JUN', 'BigDecimal'), ('GWP_B2B_JUL', 'BigDecimal'), ('GWP_B2C_JUL', 'BigDecimal'), ('GWP_B2O_JUL', 'BigDecimal'), ('GWP_B2B_AUG', 'BigDecimal'), ('GWP_B2C_AUG', 'BigDecimal'), ('GWP_B2O_AUG', 'BigDecimal'), ('GWP_B2B_SEP', 'BigDecimal'), ('GWP_B2C_SEP', 'BigDecimal'), ('GWP_B2O_SEP', 'BigDecimal'), ('GWP_B2B_OCT', 'BigDecimal'), ('GWP_B2C_OCT', 'BigDecimal'), ('GWP_B2O_OCT', 'BigDecimal'), ('GWP_B2B_NOV', 'BigDecimal'), ('GWP_B2C_NOV', 'BigDecimal'), ('GWP_B2O_NOV', 'BigDecimal'), ('GWP_B2B_DEC', 'BigDecimal'), ('GWP_B2C_DEC', 'BigDecimal'), ('GWP_B2O_DEC', 'BigDecimal'), ('GWP_B2B_JAN', 'BigDecimal'), ('GWP_B2C_JAN', 'BigDecimal'), ('GWP_B2O_JAN', 'BigDecimal'), ('GWP_B2B_FEB', 'BigDecimal'), ('GWP_B2C_FEB', 'BigDecimal'), ('GWP_B2O_FEB', 'BigDecimal'), ('GWP_B2B_MAR', 'BigDecimal'), ('GWP_B2C_MAR', 'BigDecimal'), ('GWP_B2O_MAR', 'BigDecimal')])
+    df_row2 = java_trim(df_row2, ['sub_channel_name', 'e_branch_code'])  # Talend trims these on read
     # --- tMap tMap_2
     _m = df_row2.alias('row2')
     df_out2 = _m.select(
@@ -855,13 +830,16 @@ def sj_tDBRow_1():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

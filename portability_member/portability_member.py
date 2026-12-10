@@ -23,10 +23,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'source_table_name': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -34,10 +31,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejected_count': 'Integer',
@@ -51,7 +45,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'hist_table_name': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'last_load_date': None,
@@ -60,10 +54,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'source_table_name': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'WDMS',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -71,11 +62,8 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
  'rejection_reason': None,
@@ -432,6 +420,7 @@ SELECT
 FROM `nivabupa_{env}_wdms_catalog`.nivabupa_wdms_raw.W_NB_Portability_Insured_Details
 """), ['W_NB_AppID', 'W_NB_WIName', 'W_NB_FirstName', 'W_NB_MiddleName', 'W_NB_LastName', 'W_NB_Gender', 'W_NB_DOB_PI_DATE', 'W_NB_No_yr_coverage', 'W_NB_Sum_insured1', 'W_NB_Portability_Insured_Id', 'W_NB_Portability_Id', 'W_NB_chk_ported', 'W_NB_Create_DATETIME', 'W_NB_Update_DATETIME', 'REPLICATIONDATETIME'])
     df_row1 = talend_schema(df_row1, [('W_NB_AppID', 'String'), ('W_NB_WIName', 'String'), ('W_NB_FirstName', 'String'), ('W_NB_MiddleName', 'String'), ('W_NB_LastName', 'String'), ('W_NB_Gender', 'String'), ('W_NB_DOB_PI_DATE', 'Date'), ('W_NB_No_yr_coverage', 'Integer'), ('W_NB_Sum_insured1', 'String'), ('W_NB_Portability_Insured_Id', 'Integer'), ('W_NB_Portability_Id', 'Integer'), ('W_NB_chk_ported', 'String'), ('W_NB_Create_DATETIME', 'Date'), ('W_NB_Update_DATETIME', 'Date'), ('REPLICATIONDATETIME', 'Date')])
+    df_row1 = java_trim(df_row1, ['W_NB_AppID', 'W_NB_WIName', 'W_NB_FirstName', 'W_NB_MiddleName', 'W_NB_LastName', 'W_NB_Gender', 'W_NB_Sum_insured1', 'W_NB_chk_ported'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
     _m = _m.withColumn("__var_winame_flg", F.when(ISNULL(F.col("row1.W_NB_WIName")), F.lit(False)).otherwise(F.lit(True)))
@@ -627,6 +616,7 @@ WHERE
   )
 """), ['W_NB_AppID', 'W_NB_WIName', 'W_NB_FirstName', 'W_NB_MiddleName', 'W_NB_LastName', 'W_NB_Gender', 'W_NB_DOB_PI_DATE', 'W_NB_No_yr_coverage', 'W_NB_Sum_insured1', 'W_NB_Portability_Insured_Id', 'W_NB_Portability_Id', 'W_NB_chk_ported', 'W_NB_Create_DATETIME', 'W_NB_Update_DATETIME', 'REPLICATIONDATETIME'])
     df_row11 = talend_schema(df_row11, [('W_NB_AppID', 'String'), ('W_NB_WIName', 'String'), ('W_NB_FirstName', 'String'), ('W_NB_MiddleName', 'String'), ('W_NB_LastName', 'String'), ('W_NB_Gender', 'String'), ('W_NB_DOB_PI_DATE', 'Date'), ('W_NB_No_yr_coverage', 'Integer'), ('W_NB_Sum_insured1', 'String'), ('W_NB_Portability_Insured_Id', 'Integer'), ('W_NB_Portability_Id', 'Integer'), ('W_NB_chk_ported', 'String'), ('W_NB_Create_DATETIME', 'Date'), ('W_NB_Update_DATETIME', 'Date'), ('REPLICATIONDATETIME', 'Date')])
+    df_row11 = java_trim(df_row11, ['W_NB_AppID', 'W_NB_WIName', 'W_NB_FirstName', 'W_NB_MiddleName', 'W_NB_LastName', 'W_NB_Gender', 'W_NB_Sum_insured1', 'W_NB_chk_ported'])  # Talend trims these on read
     # --- tMap tMap_5
     _m = df_row11.alias('row11')
     _m = _m.withColumn("__var_winame_flg", F.when(ISNULL(F.col("row11.W_NB_WIName")), F.lit(False)).otherwise(F.lit(True)))
@@ -814,13 +804,16 @@ def sj_tDie_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

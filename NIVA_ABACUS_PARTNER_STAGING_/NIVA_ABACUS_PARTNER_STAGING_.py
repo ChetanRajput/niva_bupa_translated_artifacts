@@ -24,32 +24,21 @@ CONTEXT_TYPES = {'last_load_date': 'String',
  'target_table_name': 'String',
  'dayscount': 'Integer',
  'dbdatabase': 'String',
- 'dbdriver': 'String',
- 'dbport': 'String',
  'dbschema': 'String',
- 'dbserver': 'String',
  'dbservicename': 'String',
- 'dbusername': 'String',
  'enddateload': 'String',
  'fromemail': 'String',
  'fullload': 'Boolean',
  'incrementalload': 'Boolean',
- 'javaurl': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
- 'sourcedbport': 'String',
  'postgre_source_stg_AdditionalParams': 'String',
- 'sourcedbusername': 'String',
  'postgretarget_AdditionalParams': 'String',
  'control': 'String',
  'stg_data_load_status': 'String',
@@ -58,14 +47,10 @@ CONTEXT_TYPES = {'last_load_date': 'String',
  'targetdbmainhistoryschema': 'String',
  'targethistorytablename': 'String',
  'CRM_Login': 'String',
- 'CRM_Server': 'String',
- 'CRM_Port': 'String',
  'CRM_Database': 'String',
  'CRM_Schema': 'String',
  'CRM_AdditionalParams': 'String',
- 'sourcejavaurl': 'String',
- 'new1': 'String',
- 'sourcedbserver': 'String'}
+ 'new1': 'String'}
 CONTEXT_DEFAULTS = {'last_load_date': None,
  'dbclass': None,
  'endtime': None,
@@ -78,32 +63,21 @@ CONTEXT_DEFAULTS = {'last_load_date': None,
  'target_table_name': None,
  'dayscount': None,
  'dbdatabase': None,
- 'dbdriver': None,
- 'dbport': None,
  'dbschema': None,
- 'dbserver': None,
  'dbservicename': None,
- 'dbusername': None,
  'enddateload': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'javaurl': None,
  'saltkey': None,
- 'secretkey': None,
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': None,
  'targetdblogschema': 'log_db',
  'targetdbmainschema': None,
- 'targetdbport': None,
  'targetdbserver': None,
- 'targetdbusername': None,
- 'targetjavaurl': None,
  'toemail': None,
- 'sourcedbport': None,
  'postgre_source_stg_AdditionalParams': None,
- 'sourcedbusername': None,
  'postgretarget_AdditionalParams': None,
  'control': None,
  'stg_data_load_status': None,
@@ -112,20 +86,17 @@ CONTEXT_DEFAULTS = {'last_load_date': None,
  'targetdbmainhistoryschema': None,
  'targethistorytablename': None,
  'CRM_Login': '@@REDACTED@@',
- 'CRM_Server': '172.23.119.39',
- 'CRM_Port': '1433',
  'CRM_Database': 'PULSE_MSCRM',
  'CRM_Schema': None,
  'CRM_AdditionalParams': None,
- 'sourcejavaurl': None,
- 'new1': None,
- 'sourcedbserver': None}  # non-secret values from the Talend context file
+ 'new1': None}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.CRM_Password = get_secret(dbutils, 'CRM_Password', env)  # enable if a non-Delta source needs it
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -467,7 +438,7 @@ def sj_tDBInput_3():
     F.col("row1.Logo").alias('Logo')
 )
     # --- tPostgresqlOutput tDBOutput_7 (output)
-    # @@STUB:Nb2b204157c@@ target_table: target schema context.targetdbmainschema has no translation-time value
+    # @@STUB:Nb2b204157c@@ target_table: target schema context.targetdbmainschema has no translation-time value (the answer must also encrypt BankAccountName, BankName, City, ContactNumber, E
     raise NotImplementedError("Nb2b204157c: tPostgresqlOutput tDBOutput_7, see todo.json")
 
 def sj_tDBConnection_1():
@@ -525,7 +496,7 @@ def sj_tDBInput_5():
     F.col("row8.Logo").alias('Logo')
 )
     # --- tPostgresqlOutput tDBOutput_9 (output)
-    # @@STUB:N4acc93a302@@ target_table: target schema context.targetdbmainhistoryschema has no translation-time value
+    # @@STUB:N4acc93a302@@ target_table: target schema context.targetdbmainhistoryschema has no translation-time value (the answer must also encrypt BankAccountName, BankName, City, ContactNu
     raise NotImplementedError("N4acc93a302: tPostgresqlOutput tDBOutput_9, see todo.json")
 
 def sj_tDBConnection_4():
@@ -572,13 +543,16 @@ def sj_tJava_12():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

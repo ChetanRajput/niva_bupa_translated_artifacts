@@ -25,10 +25,6 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
- 'sourcedbport': 'String',
- 'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -36,10 +32,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejection_reason': 'String',
@@ -48,7 +41,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
  'endtime': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '2020-03-31 00:00:00',
@@ -58,10 +51,6 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
  'sourcedbmainschema2': None,
- 'sourcedbport': '5432',
- 'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -69,11 +58,8 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'INFINITY',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'Nitu.Kumari4@nivabupa.com',
+ 'toemail': None,
  'max_rejection_id': None,
  'rejection_reason': None,
  'rejected_count': None,
@@ -97,8 +83,7 @@ def sj_tFixedFlowInput_1():
     """Talend subjob starting at tFixedFlowInput_1."""
     globalMap["__current_component"] = 'tFixedFlowInput_1'
     # --- tFixedFlowInput tFixedFlowInput_1
-    # @@STUB:N3bec7a21c9@@ component: tFixedFlowInput mode other than single row
-    raise NotImplementedError("N3bec7a21c9: tFixedFlowInput tFixedFlowInput_1, see todo.json")
+    df_row1 = fixed_flow([('source_table_name', 'string')], [('AASAAN_Policy_Shadow',), ('ASUJA_Policy_Shadow',), ('CORPORATESALARY_Policy_Shadow',), ('FEDFINA_Policy_Shadow',), ('FED_Policy_Shadow',), ('HSL_Policy_shadow',), ('IDBI_Policy_Shadow',), ('KVB_Policy_Shadow',), ('LMS_Policy_Shadow',), ('VAYAM_Policy_Shadow',)] * int(1))
     # --- tFlowToIterate tFlowToIterate_2: the components after it run once per iteration
     for _it_tFlowToIterate_2, _row in enumerate(df_row1.collect(), 1):
         globalMap["tFlowToIterate_2_CURRENT_ITERATION"] = _it_tFlowToIterate_2
@@ -119,8 +104,7 @@ def sj_tFixedFlowInput_2():
     """Talend subjob starting at tFixedFlowInput_2."""
     globalMap["__current_component"] = 'tFixedFlowInput_2'
     # --- tFixedFlowInput tFixedFlowInput_2
-    # @@STUB:N6bf182565a@@ component: tFixedFlowInput mode other than single row
-    raise NotImplementedError("N6bf182565a: tFixedFlowInput tFixedFlowInput_2, see todo.json")
+    df_row11 = fixed_flow([('source_table_name', 'string')], [('AXISBANK_Policy_Shadow',), ('BOB_Policy_Shadow',), ('FINCORP_Policy_Shadow',), ('HFFC_Policy_Shadow',), ('INDIANBANK_Policy_Shadow',), ('IOB_Policy_Shadow',), ('PSCB_Policy_Shadow',), ('SIB_Policy_Shadow',)] * int(1))
     # --- tFlowToIterate tFlowToIterate_1: the components after it run once per iteration
     for _it_tFlowToIterate_1, _row in enumerate(df_row11.collect(), 1):
         globalMap["tFlowToIterate_1_CURRENT_ITERATION"] = _it_tFlowToIterate_1
@@ -136,12 +120,14 @@ def sj_tFixedFlowInput_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tFixedFlowInput_2()
-    except Exception as _exc:
-        raise
-    finally:
-        pass
+    _failed = []
+    for _sj in (sj_tFixedFlowInput_2, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            _failed.append(_exc)
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

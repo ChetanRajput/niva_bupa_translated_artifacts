@@ -51,12 +51,14 @@ def sj_tJava_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tJava_1()
-    except Exception as _exc:
-        raise
-    finally:
-        pass
+    _failed = []
+    for _sj in (sj_tJava_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            _failed.append(_exc)
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

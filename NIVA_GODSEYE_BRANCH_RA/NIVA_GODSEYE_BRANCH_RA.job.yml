@@ -18,18 +18,10 @@ resources:
           default: "org.postgresql.Driver"
         - name: dbdatabase
           default: "crm_prod"
-        - name: dbdriver
-          default: "postgresql-42.6.0.jar"
-        - name: dbport
-          default: "5432,"
         - name: dbschema
           default: ""
-        - name: dbserver
-          default: "crm-prod.ct00axijxacw.ap-south-1.rds.amazonaws.com"
         - name: dbservicename
           default: ""
-        - name: dbusername
-          default: "@@REDACTED@@"
         - name: enddateload
           default: ""
         - name: endtime
@@ -37,13 +29,11 @@ resources:
         - name: error_logs
           default: "error_logs"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incrementalload
           default: ""
-        - name: javaurl
-          default: "jdbc:postgresql://crm-prod.ct00axijxacw.ap-south-1.rds.amazonaws.com:5432/crm_prod?"
         - name: last_load_date
           default: ""
         - name: load_from_date
@@ -54,8 +44,6 @@ resources:
           default: ""
         - name: saltkey
           default: ""
-        - name: secretkey
-          default: "SEcretDwh"
         - name: source_system
           default: "GODSEYE"
         - name: source_table_name
@@ -64,10 +52,6 @@ resources:
           default: ""
         - name: sourcedbmainschema
           default: "public"
-        - name: sourcedbport
-          default: ""
-        - name: sourcedbusername
-          default: ""
         - name: startdateload
           default: ""
         - name: starttime
@@ -86,20 +70,14 @@ resources:
           default: "history_godseye"
         - name: targetdbmainschema
           default: "godseye"
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.185"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
         - name: targethistorytablename
           default: "branch_ra_history"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.185:5432/postgres?"
         - name: targettablename
           default: "branch_ra"
         - name: toemail
-          default: "consultant.abhisheksrivastava@nivabupa.com"
+          default: "${var.toemail}"
       tasks:
         - task_key: NIVA_GODSEYE_BRANCH_RA
           notebook_task:

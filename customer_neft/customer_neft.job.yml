@@ -27,7 +27,7 @@ resources:
         - name: filelocation
           default: "/Data/file_upload"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incrementalload
@@ -42,10 +42,6 @@ resources:
           default: "/EDW_AGENCY/NEFT/"
         - name: sftp_host
           default: "172.23.136.58"
-        - name: sftp_port
-          default: "2823"
-        - name: sftp_username
-          default: "@@REDACTED@@"
         - name: source_system
           default: "Excel_File"
         - name: source_system2
@@ -58,13 +54,7 @@ resources:
           default: ""
         - name: sourcedbmainschema2
           default: ""
-        - name: sourcedbport
-          default: ""
         - name: sourcedbserver
-          default: ""
-        - name: sourcedbusername
-          default: ""
-        - name: sourcejavaurl
           default: ""
         - name: startdateload
           default: ""
@@ -86,26 +76,8 @@ resources:
           default: "File_Staging"
         - name: targetdbmainschema2
           default: "cur_mdm_master"
-        - name: targetdbport
-          default: "5432"
-        - name: targetdbport2
-          default: "5432"
-        - name: targetdbserver
-          default: "172.23.119.185"
-        - name: targetdbserver2
-          default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetdbusername2
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.185:5432/postgres?"
-        - name: targetjavaurl1
-          default: ""
-        - name: targetjavaurl2
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: toemail
-          default: "sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;"
+          default: "${var.toemail}"
       tasks:
         - task_key: customer_neft
           notebook_task:

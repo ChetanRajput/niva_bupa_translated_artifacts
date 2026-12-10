@@ -19,12 +19,8 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'target_table_name': 'String',
  'context_file_path': 'String',
  'dbclass': 'String',
- 'dbdriver': 'String',
- 'dbusername': 'String',
- 'javaurl': 'String',
  'last_load_date': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'endtime': 'Date',
  'source_system2': 'String',
  'sourcedbdatabase': 'String',
@@ -33,9 +29,6 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'max_rejection_id': 'Integer',
  'rejection_reason': 'String',
  'rejected_count': 'Integer',
- 'sourcedbport': 'String',
- 'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
  'control_table': 'String',
  'ods_data_load_status_table': 'String',
  'error_logs_table': 'String',
@@ -47,21 +40,13 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'fullload': 'Boolean',
  'incrementalload': 'Boolean',
  'logdbdatabase': 'String',
- 'logdbport': 'String',
  'logdbschema': 'String',
- 'logdbserver': 'String',
- 'logdbusername': 'String',
- 'logjavaurl': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'source_system': 'ODS',
@@ -70,12 +55,8 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'target_table_name': 'Banca_Branch_RA',
  'context_file_path': None,
  'dbclass': None,
- 'dbdriver': None,
- 'dbusername': None,
- 'javaurl': None,
  'last_load_date': None,
  'saltkey': None,
- 'secretkey': None,
  'endtime': None,
  'source_system2': None,
  'sourcedbdatabase': 'postgres',
@@ -84,9 +65,6 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'max_rejection_id': None,
  'rejection_reason': None,
  'rejected_count': None,
- 'sourcedbport': '5432',
- 'sourcedbserver': '172.23.119.186',
- 'sourcedbusername': '@@REDACTED@@',
  'control_table': 'control',
  'ods_data_load_status_table': 'ods_data_load_status',
  'error_logs_table': 'error_logs',
@@ -94,33 +72,25 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'filepath': '/home/nivanewbi/context_branch_ra.csv',
  'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'logdbdatabase': 'postgres',
- 'logdbport': '5432',
  'logdbschema': 'log_db',
- 'logdbserver': '172.23.119.186',
- 'logdbusername': '@@REDACTED@@',
- 'logjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'PROD_CRM_Spectrum_Sync',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'dbo',
- 'targetdbport': '1433',
  'targetdbserver': '172.23.119.20',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': None,
- 'toemail': 'Shikha.Jain@nivabupa.com '
-            ';consultant.surajvishwakarma@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;consultant.geethathota@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;Consultant.AvineeshRana@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.srishtirathore@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;consultant.krishamakwana@nivabupa.com'}  # non-secret values from the Talend context file
+ 'toemail': None}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
 # context.logdbpassword = get_secret(dbutils, 'logdbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -521,13 +491,16 @@ def sj_tDie_1():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -18,12 +18,8 @@ CONTEXT_TYPES = {'sub_url': 'String',
  'toemail': 'String',
  'fromemail': 'String',
  'starttime': 'Date',
- 'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'label_name': 'String',
  'control_table': 'String',
  'config_file_path': 'String'}
@@ -31,15 +27,11 @@ CONTEXT_DEFAULTS = {'sub_url': '"dabf8b86-cf6a-42b5-bf11-476df2d00aef"',
  'x_qlik': '"0123456789ABCDEF"',
  'authorization': '"Bearer '
                   'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJVc2VySWQiOiJuaXZhbmV3YmkiLCJVc2VyRGlyZWN0b3J5IjoiTklWQUJVUEEifQ.H7Un0_nfO27URzG8_kVIe_9jw-CaE2-8XaLxXBsyinn46smL7wlGX7iVNVenJLhC-qS5_Q36EwOvo4JVDLJo1m3HXjXVhbOO6ZfevrpS7CqdJJ3lXG3qjp_YuU2PUgWesPyHyS8PqtJ-ZlCu2tl7O04REsxZqhPxNbAT-ZaC_lwl9coGP5ooxw_HFP9f7RQsaaV_0KDqTqor9WMp0s1PChhtQJt74HPt0hUnlOw6734ton-5Ldlt573Jcbby7ZMD3_z9uTlLOQRtQcTaCmtdBRubh2fv1hpfH5wxt6htn7u9zuglvisAQukbg4BJbJOFYbxVR0ur3zk6lVTs_OoqbA"',
- 'toemail': 'consultant.surajvishwakarma@nivabupa.com',
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'toemail': None,
+ 'fromemail': None,
  'starttime': None,
- 'targetdbserver': '172.23.119.186',
- 'targetdbport': '5432',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
  'label_name': None,
  'control_table': 'control_prod',
  'config_file_path': '"/home/nivanewbi/context_qlik_api_call.csv"'}  # non-secret values from the Talend context file
@@ -180,14 +172,16 @@ def sj_tJava_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tREST_2()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tREST_2, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

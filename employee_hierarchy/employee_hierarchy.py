@@ -15,27 +15,18 @@ jobName = 'employee_hierarchy'
 CONTEXT_TYPES = {'targetdbdatabase': 'String',
  'targetdbserver': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
- 'targetjavaurl': 'String',
- 'targetdbusername': 'String',
  'targetdblogschema': 'String',
- 'dbport': 'String',
- 'secretkey': 'String',
  'enddateload': 'String',
  'dbservicename': 'String',
- 'sourcedbport': 'String',
  'starttime': 'Date',
  'incrementalload': 'Boolean',
  'fromemail': 'String',
  'saltkey': 'String',
  'fullload': 'Boolean',
- 'sourcedbusername': 'String',
  'dayscount': 'Integer',
- 'dbserver': 'String',
  'dbschema': 'String',
  'startdateload': 'String',
  'dbdatabase': 'String',
- 'sourcejavaurl': 'String',
  'sourcedbserver': 'String',
  'toemail': 'String',
  'target_table_name': 'String',
@@ -70,29 +61,20 @@ CONTEXT_TYPES = {'targetdbdatabase': 'String',
 CONTEXT_DEFAULTS = {'targetdbdatabase': 'postgres',
  'targetdbserver': '172.23.119.186',
  'targetdbmainschema': 'cur_mdm_master',
- 'targetdbport': '5432',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'targetdbusername': '@@REDACTED@@',
  'targetdblogschema': 'log_db',
- 'dbport': None,
- 'secretkey': None,
  'enddateload': None,
  'dbservicename': None,
- 'sourcedbport': '5432',
  'starttime': None,
  'incrementalload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'saltkey': None,
  'fullload': None,
- 'sourcedbusername': '@@REDACTED@@',
  'dayscount': None,
- 'dbserver': None,
  'dbschema': None,
  'startdateload': None,
  'dbdatabase': None,
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'sourcedbserver': '172.23.119.185',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'target_table_name': 'employee_hierarchy',
  'load_from_date': '1/1/1900 0:00',
  'source_table_name': None,
@@ -126,6 +108,7 @@ context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -144,6 +127,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.`{context.source_table_name}`
 """), ['employee_code', 'emp_h_level', 'direct_manager_employee_id'])
     df_employee_m = talend_schema(df_employee_m, [('employee_code', 'String'), ('emp_h_level', 'String'), ('direct_manager_employee_id', 'String')])
+    df_employee_m = java_trim(df_employee_m, ['employee_code', 'emp_h_level', 'direct_manager_employee_id'])  # Talend trims these on read
     globalMap["tDBInput_1_NB_LINE"] = df_employee_m.count()
     # --- tPostgresqlInput tDBInput_17 (ado_master_stg)
     df_row20 = by_position(read_sql(f"""
@@ -156,6 +140,7 @@ LEFT JOIN `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.ado_mast
   ON b.e_code = a.`ManagerID`
 """), ['e_code', 'ado_level_1', 'ado_level_2'])
     df_row20 = talend_schema(df_row20, [('e_code', 'String'), ('ado_level_1', 'String'), ('ado_level_2', 'String')])
+    df_row20 = java_trim(df_row20, ['e_code', 'ado_level_1', 'ado_level_2'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_2 (branch_ra)
     # schema godseye resolved at translation time from context.sourcedbmainschema
     df_branch_ra = by_position(read_sql(f"""
@@ -168,6 +153,7 @@ SELECT
 FROM `nivabupa_{env}_godseye_catalog`.nivabupa_godseye_raw.branch_ra
 """), ['RM_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])
     df_branch_ra = talend_schema(df_branch_ra, [('RM_Code', 'String'), ('CRM_Code', 'String'), ('RSM_Code', 'String'), ('ZH_Code', 'String'), ('NH_Code', 'String')])
+    df_branch_ra = java_trim(df_branch_ra, ['RM_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_5 (lg_ra)
     # schema godseye resolved at translation time from context.sourcedbmainschema
     df_lg_ra = by_position(read_sql(f"""
@@ -181,6 +167,7 @@ SELECT
 FROM `nivabupa_{env}_godseye_catalog`.nivabupa_godseye_raw.lg_ra
 """), ['Emp_Code', 'CH_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])
     df_lg_ra = talend_schema(df_lg_ra, [('Emp_Code', 'String'), ('CH_Code', 'String'), ('CRM_Code', 'String'), ('RSM_Code', 'String'), ('ZH_Code', 'String'), ('NH_Code', 'String')])
+    df_lg_ra = java_trim(df_lg_ra, ['Emp_Code', 'CH_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_6 (emp_hierarchy)
     df_emphierarchy = by_position(read_sql(f"""
 SELECT
@@ -203,6 +190,7 @@ LEFT JOIN `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employ
   ON TRIM(REPLACE(l5.direct_manager_employee_id, CHR(  160), '')) = TRIM(REPLACE(l6.employee_code, CHR(  160), ''))
 """), ['employee_code', 'l1', 'l2', 'l3', 'l4', 'l5'])
     df_emphierarchy = talend_schema(df_emphierarchy, [('employee_code', 'String'), ('l1', 'String'), ('l2', 'String'), ('l3', 'String'), ('l4', 'String'), ('l5', 'String')])
+    df_emphierarchy = java_trim(df_emphierarchy, ['employee_code', 'l1', 'l2', 'l3', 'l4', 'l5'])  # Talend trims these on read
     # --- tMap tMap_2 (segregating_input)
     _m = df_employee_m.alias('employee_m')
     _lk = df_branch_ra.alias('branch_ra')
@@ -554,6 +542,7 @@ LEFT JOIN `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employ
   ON TRIM(REPLACE(l5.direct_manager_employee_id, CHR(  160), '')) = TRIM(REPLACE(l6.employee_code, CHR(  160), ''))
 """), ['employee_code', 'l1', 'l2', 'l3', 'l4', 'l5'])
     df_row9 = talend_schema(df_row9, [('employee_code', 'String'), ('l1', 'String'), ('l2', 'String'), ('l3', 'String'), ('l4', 'String'), ('l5', 'String')])
+    df_row9 = java_trim(df_row9, ['employee_code', 'l1', 'l2', 'l3', 'l4', 'l5'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_12 (ado_master_stg)
     df_row18 = by_position(read_sql(f"""
 SELECT
@@ -565,6 +554,7 @@ LEFT JOIN `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.ado_mast
   ON b.e_code = a.`ManagerID`
 """), ['e_code', 'ado_level_1', 'ado_level_2'])
     df_row18 = talend_schema(df_row18, [('e_code', 'String'), ('ado_level_1', 'String'), ('ado_level_2', 'String')])
+    df_row18 = java_trim(df_row18, ['e_code', 'ado_level_1', 'ado_level_2'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_15 (employee_hierarchy)
     # schema cur_mdm_master resolved at translation time from context.targetdbmainschema
     df_row15 = by_position(read_sql(f"""
@@ -594,6 +584,7 @@ WHERE
   `update_dt` > '{context.last_load_date}'
 """), ['employee_code', 'emp_h_level', 'direct_manager_employee_id'])
     df_row2 = talend_schema(df_row2, [('employee_code', 'String'), ('emp_h_level', 'String'), ('direct_manager_employee_id', 'String')])
+    df_row2 = java_trim(df_row2, ['employee_code', 'emp_h_level', 'direct_manager_employee_id'])  # Talend trims these on read
     globalMap["tDBInput_7_NB_LINE"] = df_row2.count()
     # --- tPostgresqlInput tDBInput_8 (branch_ra)
     # schema godseye resolved at translation time from context.sourcedbmainschema
@@ -607,6 +598,7 @@ SELECT
 FROM `nivabupa_{env}_godseye_catalog`.nivabupa_godseye_raw.branch_ra /* limit 100 */
 """), ['RM_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])
     df_row6 = talend_schema(df_row6, [('RM_Code', 'String'), ('CRM_Code', 'String'), ('RSM_Code', 'String'), ('ZH_Code', 'String'), ('NH_Code', 'String')])
+    df_row6 = java_trim(df_row6, ['RM_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_9 (lg_ra)
     # schema godseye resolved at translation time from context.sourcedbmainschema
     df_row8 = by_position(read_sql(f"""
@@ -620,6 +612,7 @@ SELECT
 FROM `nivabupa_{env}_godseye_catalog`.nivabupa_godseye_raw.lg_ra /* limit 100 */
 """), ['Emp_Code', 'CH_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])
     df_row8 = talend_schema(df_row8, [('Emp_Code', 'String'), ('CH_Code', 'String'), ('CRM_Code', 'String'), ('RSM_Code', 'String'), ('ZH_Code', 'String'), ('NH_Code', 'String')])
+    df_row8 = java_trim(df_row8, ['Emp_Code', 'CH_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])  # Talend trims these on read
     # --- tMap tMap_1 (segregating_input)
     _m = df_row2.alias('row2')
     _lk = df_row6.alias('row6')
@@ -973,13 +966,16 @@ def sj_tDBRow_1():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

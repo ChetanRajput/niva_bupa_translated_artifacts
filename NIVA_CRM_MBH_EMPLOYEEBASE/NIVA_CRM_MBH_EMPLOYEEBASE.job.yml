@@ -14,12 +14,8 @@ resources:
           default: "PULSE_MSCRM"
         - name: CRM_Login
           default: "@@REDACTED@@"
-        - name: CRM_Port
-          default: "1433"
         - name: CRM_Schema
           default: ""
-        - name: CRM_Server
-          default: "172.23.119.39"
         - name: control
           default: ""
         - name: dayscount
@@ -28,17 +24,9 @@ resources:
           default: ""
         - name: dbdatabase
           default: ""
-        - name: dbdriver
-          default: ""
-        - name: dbport
-          default: ""
         - name: dbschema
           default: ""
-        - name: dbserver
-          default: ""
         - name: dbservicename
-          default: ""
-        - name: dbusername
           default: ""
         - name: enddateload
           default: ""
@@ -52,8 +40,6 @@ resources:
           default: ""
         - name: incrementalload
           default: ""
-        - name: javaurl
-          default: ""
         - name: last_load_date
           default: ""
         - name: load_from_date
@@ -64,8 +50,6 @@ resources:
           default: ""
         - name: saltkey
           default: ""
-        - name: secretkey
-          default: ""
         - name: source_system
           default: ""
         - name: source_table_name
@@ -73,10 +57,6 @@ resources:
         - name: sourcedbdatabase
           default: ""
         - name: sourcedbmainschema
-          default: ""
-        - name: sourcedbport
-          default: ""
-        - name: sourcedbusername
           default: ""
         - name: startdateload
           default: ""
@@ -96,15 +76,9 @@ resources:
           default: ""
         - name: targetdbmainschema
           default: ""
-        - name: targetdbport
-          default: ""
         - name: targetdbserver
           default: ""
-        - name: targetdbusername
-          default: ""
         - name: targethistorytablename
-          default: ""
-        - name: targetjavaurl
           default: ""
         - name: targettablename
           default: ""

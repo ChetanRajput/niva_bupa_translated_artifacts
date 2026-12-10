@@ -18,13 +18,8 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'table_name': 'String',
  'target_table_name': 'String',
  'config_file_path': 'String',
- 'dbclass': 'String',
- 'dbdriver': 'String',
- 'dbusername': 'String',
- 'javaurl': 'String',
  'last_load_date': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'endtime': 'Date',
  'source_system2': 'String',
  'sourcedbmainschema2': 'String',
@@ -41,10 +36,7 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'max_rejection_id': 'Integer',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
@@ -53,17 +45,10 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'targetdbmainschema2': 'String',
  'targetdbmainschema3': 'String',
  'targetdbmainschema4': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
- 'targetjavaurl1': 'String',
- 'targetdbserver1': 'String',
- 'targetdbport1': 'String',
  'targetdbdatabase1': 'String',
  'targetdbmainschema1': 'String',
- 'targetdbusername1': 'String',
  'targetdblogschema1': 'String',
  'incremental_end_datetime': 'String',
  'control_table': 'String',
@@ -76,13 +61,8 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'table_name': None,
  'target_table_name': 'policy_master',
  'config_file_path': '"/home/nivanewbi/context_policy_master.csv"',
- 'dbclass': None,
- 'dbdriver': None,
- 'dbusername': None,
- 'javaurl': None,
  'last_load_date': None,
  'saltkey': None,
- 'secretkey': None,
  'endtime': None,
  'source_system2': 'phoenix',
  'sourcedbmainschema2': 'PHOENIX',
@@ -93,16 +73,13 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'lookup_table_data_change': None,
  'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'max_rejection_id': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'postgres',
@@ -111,17 +88,10 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'targetdbmainschema2': 'cur_mdm_master',
  'targetdbmainschema3': None,
  'targetdbmainschema4': None,
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
- 'targetjavaurl1': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'targetdbserver1': '172.23.119.186',
- 'targetdbport1': '5432',
+ 'toemail': None,
  'targetdbdatabase1': 'postgres',
  'targetdbmainschema1': 'cur_sales',
- 'targetdbusername1': '@@REDACTED@@',
  'targetdblogschema1': 'log_db',
  'incremental_end_datetime': None,
  'control_table': 'control_prod',
@@ -133,6 +103,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword1 = get_secret(dbutils, 'targetdbpassword1', env)  # enable if a non-Delta source needs it
@@ -926,6 +897,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.channel_master /* LIMIT 100 */
 """), ['sub_channel_id', 'channel_name', 'sub_channel_name'])
     df_row11 = talend_schema(df_row11, [('sub_channel_id', 'String'), ('channel_name', 'String'), ('sub_channel_name', 'String')])
+    df_row11 = java_trim(df_row11, ['sub_channel_id', 'channel_name', 'sub_channel_name'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_11 (policy_member_premium)
     # schema cur_sales resolved at translation time from context.targetdbmainschema
     df_row13 = by_position(read_sql(f"""
@@ -948,6 +920,7 @@ GROUP BY
   `cont_yymm`
 """), ['transaction_date', 'cont_no', 'cont_yymm', 'policy_nol', 'net_premium', 'gross_premium'])
     df_row13 = talend_schema(df_row13, [('transaction_date', 'Date'), ('cont_no', 'String'), ('cont_yymm', 'String'), ('policy_nol', 'BigDecimal'), ('net_premium', 'BigDecimal'), ('gross_premium', 'BigDecimal')])
+    df_row13 = java_trim(df_row13, ['cont_no', 'cont_yymm'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_13
     # schema cur_mdm_master resolved at translation time from context.targetdbmainschema2
     df_row15 = by_position(read_sql(f"""
@@ -958,6 +931,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.agent_hierarchy /* LIMIT 100 */
 """), ['agent_code', 'agent_supervisor', 'agent_sales_branch'])
     df_row15 = talend_schema(df_row15, [('agent_code', 'String'), ('agent_supervisor', 'String'), ('agent_sales_branch', 'String')])
+    df_row15 = java_trim(df_row15, ['agent_code', 'agent_supervisor', 'agent_sales_branch'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_14
     # schema cur_mdm_master resolved at translation time from context.targetdbmainschema2
     df_row17 = by_position(read_sql(f"""
@@ -967,6 +941,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employee_master /* LIMIT 100 */
 """), ['employee_code', 'sub_channel_id'])
     df_row17 = talend_schema(df_row17, [('employee_code', 'String'), ('sub_channel_id', 'String')])
+    df_row17 = java_trim(df_row17, ['employee_code', 'sub_channel_id'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_15
     # schema cur_mdm_master resolved at translation time from context.targetdbmainschema2
     df_row18 = by_position(read_sql(f"""
@@ -977,6 +952,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.agent_master /* LIMIT 100 */
 """), ['agent_code', 'agent_channel', 'agent_name'])
     df_row18 = talend_schema(df_row18, [('agent_code', 'String'), ('agent_channel', 'String'), ('agent_name', 'String')])
+    df_row18 = java_trim(df_row18, ['agent_code', 'agent_channel', 'agent_name'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_17
     # schema cur_sales resolved at translation time from context.targetdbmainschema
     df_row19 = by_position(read_sql(f"""
@@ -986,6 +962,7 @@ SELECT
 FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.agent_to_channel_temp
 """), ['agent_code', 'sub_channel_id'])
     df_row19 = talend_schema(df_row19, [('agent_code', 'String'), ('sub_channel_id', 'String')])
+    df_row19 = java_trim(df_row19, ['agent_code', 'sub_channel_id'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_18 (policy_master)
     # schema cur_sales resolved at translation time from context.targetdbmainschema
     df_policy_master = by_position(read_sql(f"""
@@ -1002,6 +979,7 @@ WHERE
   AND policy_start_date IS NOT NULL
 """), ['cont_no', 'policy_start_date'])
     df_policy_master = talend_schema(df_policy_master, [('cont_no', 'String'), ('policy_start_date', 'Date')])
+    df_policy_master = java_trim(df_policy_master, ['cont_no'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_22
     # schema PHOENIX resolved at translation time from context.sourcedbmainschema2
     df_row23 = by_position(read_sql(f"""
@@ -1015,6 +993,7 @@ WHERE
   prev.`CONT_NO` NOT LIKE '3%'
 """), ['cont_no', 'renew_year_no', 'contyymm', 'previous_policy_no'])
     df_row23 = talend_schema(df_row23, [('cont_no', 'String'), ('renew_year_no', 'Integer'), ('contyymm', 'String'), ('previous_policy_no', 'String')])
+    df_row23 = java_trim(df_row23, ['cont_no', 'contyymm', 'previous_policy_no'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_23
     # schema PHOENIX resolved at translation time from context.sourcedbmainschema2
     df_row24 = by_position(read_sql(f"""
@@ -1026,6 +1005,7 @@ WHERE
   NB.`RENEW_YEAR_NO` = '00' AND NB.`CONT_NO` NOT LIKE '3%'
 """), ['cont_no', 'eff_date'])
     df_row24 = talend_schema(df_row24, [('cont_no', 'String'), ('eff_date', 'Date')])
+    df_row24 = java_trim(df_row24, ['cont_no'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_25
     # schema cur_mdm_master resolved at translation time from context.targetdbmainschema2
     df_row27 = by_position(read_sql(f"""
@@ -1040,6 +1020,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.channel_master /* LIMIT 100 */
 """), ['sub_channel_id', 'channel_name', 'sub_channel_name'])
     df_row27 = talend_schema(df_row27, [('sub_channel_id', 'String'), ('channel_name', 'String'), ('sub_channel_name', 'String')])
+    df_row27 = java_trim(df_row27, ['sub_channel_id', 'channel_name', 'sub_channel_name'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_9
     # schema PHOENIX resolved at translation time from context.sourcedbmainschema2
     # schema PHOENIX resolved at translation time from context.sourcedbmainschema2
@@ -1104,6 +1085,7 @@ WHERE
   )
 """), ['CONT_NO', 'CONT_YYMM', 'EFF_DATE', 'END_DATE', 'AGT_BRK_CODE', 'CRT_DATE', 'UPD_DATE', 'REPLICATIONDATETIME', 'RENEW_YEAR_NO', 'PIVOTAL_APP_ID', 'APP_NO', 'EFF_PERIOD', 'STATUS', 'PROD_TYPE', 'TERM_REINST_PROC_DATE', 'TERM_DATE', 'TERM_REASON', 'concat_key', 'business_model_s002', 'PIVOTAL_ID', 'IS_MASTER_POLICY_CONCEPT', 'CUST_NAME', 'TXN_TYPE', 'AGT_BRK_CHANNEL', 'BIZ_TYPE', 'BILL_CYCLE', 'renew_year_no_upd'])
     df_row1 = talend_schema(df_row1, [('CONT_NO', 'String'), ('CONT_YYMM', 'String'), ('EFF_DATE', 'Date'), ('END_DATE', 'Date'), ('AGT_BRK_CODE', 'String'), ('CRT_DATE', 'Date'), ('UPD_DATE', 'Date'), ('REPLICATIONDATETIME', 'Date'), ('RENEW_YEAR_NO', 'String'), ('PIVOTAL_APP_ID', 'String'), ('APP_NO', 'String'), ('EFF_PERIOD', 'String'), ('STATUS', 'String'), ('PROD_TYPE', 'String'), ('TERM_REINST_PROC_DATE', 'Date'), ('TERM_DATE', 'Date'), ('TERM_REASON', 'String'), ('concat_key', 'String'), ('business_model_s002', 'String'), ('PIVOTAL_ID', 'String'), ('IS_MASTER_POLICY_CONCEPT', 'String'), ('CUST_NAME', 'String'), ('TXN_TYPE', 'String'), ('AGT_BRK_CHANNEL', 'String'), ('BIZ_TYPE', 'String'), ('BILL_CYCLE', 'String'), ('renew_year_no_upd', 'Integer')])
+    df_row1 = java_trim(df_row1, ['CONT_NO', 'CONT_YYMM', 'AGT_BRK_CODE', 'RENEW_YEAR_NO', 'PIVOTAL_APP_ID', 'APP_NO', 'EFF_PERIOD', 'STATUS', 'PROD_TYPE', 'TERM_REASON', 'concat_key', 'business_model_s002', 'PIVOTAL_ID', 'IS_MASTER_POLICY_CONCEPT', 'CUST_NAME', 'TXN_TYPE', 'AGT_BRK_CHANNEL', 'BIZ_TYPE', 'BILL_CYCLE'])  # Talend trims these on read
     # --- tMap tMap_3
     _m = df_row1.alias('row1')
     _lk = df_row13.alias('row13')
@@ -1559,13 +1541,16 @@ WHERE
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

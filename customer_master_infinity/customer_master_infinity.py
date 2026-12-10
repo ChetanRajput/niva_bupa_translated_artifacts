@@ -23,10 +23,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'source_table_name': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -34,10 +31,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejected_count': 'Integer',
@@ -54,7 +48,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'sourcedblogschema': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'last_load_date': None,
@@ -63,10 +57,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'source_table_name': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -74,11 +65,8 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_mdm_master',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
  'rejection_reason': None,
@@ -645,6 +633,7 @@ WHERE
   row_num_RANK = 1
 """), ['source_application', 'Entity_ID', 'member_title', 'member_name', 'first_name', 'middle_name', 'last_name', 'dob', 'age', 'gender', 'mobile1', 'email', 'coi_number', 'mobile2', 'occupation', 'membership_number', 'member_number', 'partner_id', 'relationship', 'is_proposer', 'cont_no', 'application_number', 'application_id', 'lg_name', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'deletion_status', 'memberid', 'partner_code', 'row_num_RANK', 'flg1', 'flg2'])
     df_row1 = talend_schema(df_row1, [('source_application', 'String'), ('Entity_ID', 'String'), ('member_title', 'String'), ('member_name', 'String'), ('first_name', 'String'), ('middle_name', 'String'), ('last_name', 'String'), ('dob', 'Date'), ('age', 'Integer'), ('gender', 'String'), ('mobile1', 'String'), ('email', 'String'), ('coi_number', 'String'), ('mobile2', 'String'), ('occupation', 'String'), ('membership_number', 'String'), ('member_number', 'String'), ('partner_id', 'String'), ('relationship', 'String'), ('is_proposer', 'String'), ('cont_no', 'String'), ('application_number', 'String'), ('application_id', 'String'), ('lg_name', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('deletion_status', 'String'), ('memberid', 'String'), ('partner_code', 'String'), ('row_num_RANK', 'Integer'), ('flg1', 'Integer'), ('flg2', 'Integer')])
+    df_row1 = java_trim(df_row1, ['source_application', 'Entity_ID', 'member_title', 'member_name', 'first_name', 'middle_name', 'last_name', 'gender', 'mobile1', 'email', 'coi_number', 'mobile2', 'occupation', 'membership_number', 'member_number', 'partner_id', 'relationship', 'is_proposer', 'cont_no', 'application_number', 'application_id', 'lg_name', 'deletion_status', 'memberid', 'partner_code'])  # Talend trims these on read
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
     _m = _m.withColumn("__var_source_application", concat_java(F.lit('infinity '), F.when(((F.col("row1.partner_code").isNull() | (F.col("row1.partner_code") == F.lit(''))) | (F.length(TRIM(F.col("row1.partner_code"))) == F.lit(0))), F.lit('NA')).otherwise(F.col("row1.partner_code"))))
@@ -853,6 +842,7 @@ WHERE
   row_num_RANK = 1
 """), ['source_application', 'Entity_ID', 'member_title', 'member_name', 'first_name', 'middle_name', 'last_name', 'dob', 'age', 'gender', 'mobile1', 'email', 'coi_number', 'mobile2', 'occupation', 'membership_number', 'member_number', 'partner_id', 'relationship', 'is_proposer', 'cont_no', 'application_number', 'application_id', 'lg_name', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'deletion_status', 'memberid', 'partner_code', 'row_num_RANK', 'flg1', 'flg2'])
     df_row11 = talend_schema(df_row11, [('source_application', 'String'), ('Entity_ID', 'String'), ('member_title', 'String'), ('member_name', 'String'), ('first_name', 'String'), ('middle_name', 'String'), ('last_name', 'String'), ('dob', 'Date'), ('age', 'Integer'), ('gender', 'String'), ('mobile1', 'String'), ('email', 'String'), ('coi_number', 'String'), ('mobile2', 'String'), ('occupation', 'String'), ('membership_number', 'String'), ('member_number', 'String'), ('partner_id', 'String'), ('relationship', 'String'), ('is_proposer', 'String'), ('cont_no', 'String'), ('application_number', 'String'), ('application_id', 'String'), ('lg_name', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('deletion_status', 'String'), ('memberid', 'String'), ('partner_code', 'String'), ('row_num_RANK', 'Integer'), ('flg1', 'Integer'), ('flg2', 'Integer')])
+    df_row11 = java_trim(df_row11, ['source_application', 'Entity_ID', 'member_title', 'member_name', 'first_name', 'middle_name', 'last_name', 'gender', 'mobile1', 'email', 'coi_number', 'mobile2', 'occupation', 'membership_number', 'member_number', 'partner_id', 'relationship', 'is_proposer', 'cont_no', 'application_number', 'application_id', 'lg_name', 'deletion_status', 'memberid', 'partner_code'])  # Talend trims these on read
     globalMap["tDBInput_4_NB_LINE"] = df_row11.count()
     # --- tMap tMap_5
     _m = df_row11.alias('row11')
@@ -988,6 +978,7 @@ WHERE
   )
 """), ['application_number'])
     df_row14 = talend_schema(df_row14, [('application_number', 'String')])
+    df_row14 = java_trim(df_row14, ['application_number'])  # Talend trims these on read
     # --- tMap tMap_8
     _m = df_row14.alias('row14')
     df_out1 = _m.select(
@@ -1096,14 +1087,16 @@ def sj_tDBOutput_15():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tJava_6()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tJava_6, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

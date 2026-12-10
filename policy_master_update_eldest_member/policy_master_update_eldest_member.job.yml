@@ -15,7 +15,7 @@ resources:
         - name: error_logs_table
           default: "error_logs"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incremental_end_datetime
@@ -38,14 +38,6 @@ resources:
           default: "MAXIMUS"
         - name: sourcedbmainschema2
           default: "cur_sales"
-        - name: sourcedbport
-          default: "5432"
-        - name: sourcedbserver
-          default: "172.23.119.185"
-        - name: sourcedbusername
-          default: "@@REDACTED@@"
-        - name: sourcejavaurl
-          default: "jdbc:postgresql://172.23.119.185:5432/postgres?"
         - name: startdateload
           default: ""
         - name: starttime
@@ -60,16 +52,10 @@ resources:
           default: "log_db"
         - name: targetdbmainschema
           default: "cur_sales"
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: toemail
-          default: "consultant.surajvishwakarma@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;Nitu.Kumari4@nivabupa.com;consultant.akashdevendragawande@nivabupa.com"
+          default: "${var.toemail}"
       tasks:
         - task_key: policy_master_update_eldest_member
           notebook_task:

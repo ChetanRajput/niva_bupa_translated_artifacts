@@ -18,18 +18,10 @@ resources:
           default: "oracle.jdbc.OracleDriver"
         - name: dbdatabase
           default: "PROD"
-        - name: dbdriver
-          default: "ojdbc8-19.19.0.0.jar"
-        - name: dbport
-          default: "1522"
         - name: dbschema
           default: ""
-        - name: dbserver
-          default: "10.40.3.192"
         - name: dbservicename
           default: "PROD"
-        - name: dbusername
-          default: "@@REDACTED@@"
         - name: enddateload
           default: ""
         - name: endtime
@@ -37,13 +29,11 @@ resources:
         - name: error_logs
           default: "error_logs"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incrementalload
           default: ""
-        - name: javaurl
-          default: "jdbc:oracle:thin:@(description=(address=(protocol=tcp)(host=10.40.3.192)(port=1522))(connect_data=(service_name=PROD)))"
         - name: last_load_date
           default: ""
         - name: load_from_date
@@ -54,8 +44,6 @@ resources:
           default: ""
         - name: saltkey
           default: ""
-        - name: secretkey
-          default: "SEcretDwh"
         - name: source_system
           default: ""
         - name: source_table_name
@@ -64,10 +52,6 @@ resources:
           default: ""
         - name: sourcedbmainschema
           default: "AR"
-        - name: sourcedbport
-          default: ""
-        - name: sourcedbusername
-          default: ""
         - name: startdateload
           default: ""
         - name: starttime
@@ -86,20 +70,14 @@ resources:
           default: "history_beacon"
         - name: targetdbmainschema
           default: "beacon"
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.185"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
         - name: targethistorytablename
           default: "RA_CUSTOMER_TRX_ALL_history"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.185:5432/postgres?"
         - name: targettablename
           default: "RA_CUSTOMER_TRX_ALL"
         - name: toemail
-          default: "consultant.surajvishwakarma@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;consultant.geethathota@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;Consultant.AvineeshRana@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.srishtirathore@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;consultant.krishamakwana@nivabupa.com"
+          default: "${var.toemail}"
       tasks:
         - task_key: NIVA_BEACON_RA_CUSTOMER_TRX_ALL_STAGING
           notebook_task:

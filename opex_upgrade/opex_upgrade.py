@@ -20,21 +20,11 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'startdateload': 'String',
  'fromemail': 'String',
  'toemail': 'String',
- 'javaurl': 'String',
- 'dbusername': 'String',
- 'dbdriver': 'String',
- 'dbclass': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbdatabase': 'String',
  'targetdbmainschema': 'String',
  'targetdblogschema': 'String',
- 'secretkey': 'String',
  'saltkey': 'String',
- 'dbserver': 'String',
- 'dbport': 'String',
  'dbdatabase': 'String',
  'dbschema': 'String',
  'dbservicename': 'String',
@@ -49,14 +39,11 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'sourcedbdatabase': 'String',
  'table_name': 'String',
  'source_system2': 'String',
- 'sourcejavaurl': 'String',
  'source_system': 'String',
  'sourcedbserver': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
  'endtime': 'Date',
- 'sourcedbport': 'String',
- 'sourcedbusername': 'String',
  'last_load_date': 'String',
  'config_file_path': 'String',
  'new2': 'String'}
@@ -66,24 +53,13 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'fullload': None,
  'enddateload': None,
  'startdateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
- 'toemail': 'Shikha.Jain@nivabupa.com '
-            ';consultant.surajvishwakarma@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;consultant.geethathota@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;Consultant.AvineeshRana@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.srishtirathore@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;consultant.krishamakwana@nivabupa.com',
- 'javaurl': None,
- 'dbusername': None,
- 'dbdriver': None,
- 'dbclass': None,
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
+ 'fromemail': None,
+ 'toemail': None,
  'targetdbserver': '172.23.119.186',
- 'targetdbport': '5432',
  'targetdbdatabase': 'postgres',
  'targetdbmainschema': 'cur_finance',
  'targetdblogschema': 'log_db',
- 'secretkey': None,
  'saltkey': None,
- 'dbserver': None,
- 'dbport': None,
  'dbdatabase': None,
  'dbschema': None,
  'dbservicename': None,
@@ -98,14 +74,11 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'sourcedbdatabase': 'postgres',
  'table_name': None,
  'source_system2': None,
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'source_system': 'BEACON',
  'sourcedbserver': '172.23.119.185',
  'sourcedbmainschema': 'beacon',
  'sourcedbmainschema2': None,
  'endtime': None,
- 'sourcedbport': '5432',
- 'sourcedbusername': '@@REDACTED@@',
  'last_load_date': None,
  'config_file_path': '"/home/nivanewbi/opex_upgrade.csv"   ',
  'new2': None}  # non-secret values from the Talend context file
@@ -114,6 +87,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -329,6 +303,7 @@ LEFT JOIN `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.ap_suppliers AS h
   ON g.`VENDOR_ID` = h.`VENDOR_ID`
 """), ['source_system', 'gl_category', 'jv_desc', 'jv_type', 'creation_date', 'invoice_date', 'invoice_posted_date', 'transaction_monthyear', 'line_number', 'header_num', 'debit', 'credit', 'net_amount', 'vendor_name', 'vendor_code', 'transaction_ref_desc', 'company', 'lob', 'department', 'channel_name', 'branch', 'product_Code', 'gl_account', 'sub_ledger_account', 'expense_type', 'future_value1', 'future_value2', 'gl_code', 'create_date_src', 'etl_load_date', 'source_application', 'creation_date_and_time', 'last_updated_date_and_time', 'ignore_rate_flag', 'status'])
     df_row1 = talend_schema(df_row1, [('source_system', 'String'), ('gl_category', 'String'), ('jv_desc', 'String'), ('jv_type', 'String'), ('creation_date', 'Date'), ('invoice_date', 'Date'), ('invoice_posted_date', 'Date'), ('transaction_monthyear', 'String'), ('line_number', 'String'), ('header_num', 'String'), ('debit', 'Double'), ('credit', 'Double'), ('net_amount', 'Double'), ('vendor_name', 'String'), ('vendor_code', 'String'), ('transaction_ref_desc', 'String'), ('company', 'String'), ('lob', 'String'), ('department', 'String'), ('channel_name', 'String'), ('branch', 'String'), ('product_Code', 'String'), ('gl_account', 'String'), ('sub_ledger_account', 'String'), ('expense_type', 'String'), ('future_value1', 'String'), ('future_value2', 'String'), ('gl_code', 'String'), ('create_date_src', 'Date'), ('etl_load_date', 'Date'), ('source_application', 'String'), ('creation_date_and_time', 'Date'), ('last_updated_date_and_time', 'Date'), ('ignore_rate_flag', 'String'), ('status', 'String')])
+    df_row1 = java_trim(df_row1, ['source_system', 'gl_category', 'jv_desc', 'jv_type', 'transaction_monthyear', 'line_number', 'header_num', 'vendor_name', 'vendor_code', 'transaction_ref_desc', 'company', 'lob', 'department', 'channel_name', 'branch', 'product_Code', 'gl_account', 'sub_ledger_account', 'expense_type', 'future_value1', 'future_value2', 'gl_code', 'source_application', 'ignore_rate_flag', 'status'])  # Talend trims these on read
     # --- tPostgresqlOutput tDBOutput_2 (opex_upgrade)
     _t = f"nivabupa_{env}_finance_catalog.nivabupa_finance_curated.{context.target_table_name}"
     _res = write_delta(df_row1.select(F.col("source_system").alias("source_system"), F.col("gl_category").alias("gl_category"), F.col("jv_desc").alias("jv_desc"), F.col("jv_type").alias("jv_type"), F.col("creation_date").alias("creation_date"), F.col("invoice_date").alias("invoice_date"), F.col("invoice_posted_date").alias("invoice_posted_date"), F.col("transaction_monthyear").alias("transaction_monthyear"), F.col("line_number").alias("line_number"), F.col("header_num").alias("header_num"), F.col("debit").alias("debit"), F.col("credit").alias("credit"), F.col("net_amount").alias("net_amount"), F.col("vendor_name").alias("vendor_name"), F.col("vendor_code").alias("vendor_code"), F.col("transaction_ref_desc").alias("transaction_ref_desc"), F.col("company").alias("company"), F.col("lob").alias("lob"), F.col("department").alias("department"), F.col("channel_name").alias("channel_name"), F.col("branch").alias("branch"), F.col("product_Code").alias("product_code"), F.col("gl_account").alias("gl_account"), F.col("sub_ledger_account").alias("sub_ledger_account"), F.col("expense_type").alias("expense_type"), F.col("future_value1").alias("future_value1"), F.col("future_value2").alias("future_value2"), F.col("gl_code").alias("gl_code"), F.col("create_date_src").alias("create_date_src"), F.col("etl_load_date").alias("etl_load_date"), F.col("source_application").alias("source_application"), F.col("creation_date_and_time").alias("creation_date_and_time"), F.col("last_updated_date_and_time").alias("last_updated_date_and_time"), F.col("ignore_rate_flag").alias("ignore_rate_flag"), F.col("status").alias("status")), _t, 'INSERT')
@@ -445,6 +420,7 @@ LEFT JOIN `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.ap_suppliers AS h
   ON g.`VENDOR_ID` = h.`VENDOR_ID`
 """), ['source_system', 'gl_category', 'jv_desc', 'jv_type', 'creation_date', 'invoice_date', 'invoice_posted_date', 'transaction_monthyear', 'line_number', 'header_num', 'debit', 'credit', 'net_amount', 'vendor_name', 'vendor_code', 'transaction_ref_desc', 'company', 'lob', 'department', 'channel_name', 'branch', 'product_Code', 'gl_account', 'sub_ledger_account', 'expense_type', 'future_value1', 'future_value2', 'gl_code', 'create_date_src', 'etl_load_date', 'source_application', 'creation_date_and_time', 'last_updated_date_and_time', 'ignore_rate_flag', 'status'])
     df_row2 = talend_schema(df_row2, [('source_system', 'String'), ('gl_category', 'String'), ('jv_desc', 'String'), ('jv_type', 'String'), ('creation_date', 'Date'), ('invoice_date', 'Date'), ('invoice_posted_date', 'Date'), ('transaction_monthyear', 'String'), ('line_number', 'String'), ('header_num', 'String'), ('debit', 'Double'), ('credit', 'Double'), ('net_amount', 'Double'), ('vendor_name', 'String'), ('vendor_code', 'String'), ('transaction_ref_desc', 'String'), ('company', 'String'), ('lob', 'String'), ('department', 'String'), ('channel_name', 'String'), ('branch', 'String'), ('product_Code', 'String'), ('gl_account', 'String'), ('sub_ledger_account', 'String'), ('expense_type', 'String'), ('future_value1', 'String'), ('future_value2', 'String'), ('gl_code', 'String'), ('create_date_src', 'Date'), ('etl_load_date', 'Date'), ('source_application', 'String'), ('creation_date_and_time', 'Date'), ('last_updated_date_and_time', 'Date'), ('ignore_rate_flag', 'String'), ('status', 'String')])
+    df_row2 = java_trim(df_row2, ['source_system', 'gl_category', 'jv_desc', 'jv_type', 'transaction_monthyear', 'line_number', 'header_num', 'vendor_name', 'vendor_code', 'transaction_ref_desc', 'company', 'lob', 'department', 'channel_name', 'branch', 'product_Code', 'gl_account', 'sub_ledger_account', 'expense_type', 'future_value1', 'future_value2', 'gl_code', 'source_application', 'ignore_rate_flag', 'status'])  # Talend trims these on read
     # --- tPostgresqlOutput tDBOutput_3 (opex_upgrade)
     _t = f"nivabupa_{env}_finance_catalog.nivabupa_finance_curated.{context.target_table_name}"
     _res = write_delta(df_row2.select(F.col("source_system").alias("source_system"), F.col("gl_category").alias("gl_category"), F.col("jv_desc").alias("jv_desc"), F.col("jv_type").alias("jv_type"), F.col("creation_date").alias("creation_date"), F.col("invoice_date").alias("invoice_date"), F.col("invoice_posted_date").alias("invoice_posted_date"), F.col("transaction_monthyear").alias("transaction_monthyear"), F.col("line_number").alias("line_number"), F.col("header_num").alias("header_num"), F.col("debit").alias("debit"), F.col("credit").alias("credit"), F.col("net_amount").alias("net_amount"), F.col("vendor_name").alias("vendor_name"), F.col("vendor_code").alias("vendor_code"), F.col("transaction_ref_desc").alias("transaction_ref_desc"), F.col("company").alias("company"), F.col("lob").alias("lob"), F.col("department").alias("department"), F.col("channel_name").alias("channel_name"), F.col("branch").alias("branch"), F.col("product_Code").alias("product_code"), F.col("gl_account").alias("gl_account"), F.col("sub_ledger_account").alias("sub_ledger_account"), F.col("expense_type").alias("expense_type"), F.col("future_value1").alias("future_value1"), F.col("future_value2").alias("future_value2"), F.col("gl_code").alias("gl_code"), F.col("create_date_src").alias("create_date_src"), F.col("etl_load_date").alias("etl_load_date"), F.col("source_application").alias("source_application"), F.col("creation_date_and_time").alias("creation_date_and_time"), F.col("last_updated_date_and_time").alias("last_updated_date_and_time"), F.col("ignore_rate_flag").alias("ignore_rate_flag"), F.col("status").alias("status")), _t, 'UPDATE_OR_INSERT', keys=['line_number', 'header_num'])
@@ -631,13 +607,16 @@ def sj_tDBConnection_4():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -15,21 +15,13 @@ jobName = 'infinity_app_merged_tbl_function_call_hourly'
 CONTEXT_TYPES = {'max_parallel_workers': 'Integer',
  'max_parallel_workers_per_gather': 'Integer',
  'work_mem': 'String',
- 'sourcedbserver': 'String',
  'sourcedbdatabase': 'String',
- 'sourcedbusername': 'String',
- 'sourcedbport': 'String',
- 'sourcedbmainschema': 'String',
- 'sourcejavaurl': 'String'}
+ 'sourcedbmainschema': 'String'}
 CONTEXT_DEFAULTS = {'max_parallel_workers': None,
  'max_parallel_workers_per_gather': None,
  'work_mem': None,
- 'sourcedbserver': None,
  'sourcedbdatabase': None,
- 'sourcedbusername': None,
- 'sourcedbport': None,
- 'sourcedbmainschema': '"INFINITY"',
- 'sourcejavaurl': None}  # non-secret values from the Talend context file
+ 'sourcedbmainschema': '"INFINITY"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -104,13 +96,15 @@ def sj_tDBConnection_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tDBRow_1()
-    except Exception as _exc:
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tDBRow_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -12,17 +12,10 @@ from pyspark.sql import functions as F
 set_job_timezone()  # IST like Talend (docs/DECISIONS.md D8)
 
 jobName = 'member_benefit_limit'
-CONTEXT_TYPES = {'dbclass': 'String',
- 'dbdatabase': 'String',
- 'dbdriver': 'String',
- 'dbport': 'String',
+CONTEXT_TYPES = {'dbdatabase': 'String',
  'dbschema': 'String',
- 'dbserver': 'String',
  'dbservicename': 'String',
- 'dbusername': 'String',
- 'javaurl': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'dayscount': 'Integer',
  'enddateload': 'String',
  'endtime': 'Date',
@@ -36,10 +29,6 @@ CONTEXT_TYPES = {'dbclass': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
- 'sourcedbport': 'String',
- 'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -47,10 +36,7 @@ CONTEXT_TYPES = {'dbclass': 'String',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'last_load_date': 'String',
  'issuance_temp_table_name1': 'String',
@@ -76,17 +62,10 @@ CONTEXT_TYPES = {'dbclass': 'String',
  'hist_table_name': 'String',
  'temp_target_table_name1': 'String',
  'temp_target_table_name': 'String'}
-CONTEXT_DEFAULTS = {'dbclass': None,
- 'dbdatabase': None,
- 'dbdriver': None,
- 'dbport': None,
+CONTEXT_DEFAULTS = {'dbdatabase': None,
  'dbschema': None,
- 'dbserver': None,
  'dbservicename': None,
- 'dbusername': None,
- 'javaurl': None,
  'saltkey': None,
- 'secretkey': None,
  'dayscount': None,
  'enddateload': None,
  'endtime': None,
@@ -100,10 +79,6 @@ CONTEXT_DEFAULTS = {'dbclass': None,
  'sourcedbdatabase': None,
  'sourcedbmainschema': None,
  'sourcedbmainschema2': None,
- 'sourcedbport': None,
- 'sourcedbserver': None,
- 'sourcedbusername': None,
- 'sourcejavaurl': None,
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -111,10 +86,7 @@ CONTEXT_DEFAULTS = {'dbclass': None,
  'targetdbdatabase': None,
  'targetdblogschema': 'log_db',
  'targetdbmainschema': None,
- 'targetdbport': None,
  'targetdbserver': None,
- 'targetdbusername': None,
- 'targetjavaurl': None,
  'toemail': None,
  'last_load_date': None,
  'issuance_temp_table_name1': None,
@@ -145,6 +117,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -950,13 +923,16 @@ WHERE
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -17,7 +17,7 @@ resources:
         - name: endtime
           default: ""
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incrementalload
@@ -42,14 +42,6 @@ resources:
           default: "INFINITY"
         - name: sourcedbmainschema2
           default: ""
-        - name: sourcedbport
-          default: "5432"
-        - name: sourcedbserver
-          default: "172.23.119.185"
-        - name: sourcedbusername
-          default: "@@REDACTED@@"
-        - name: sourcejavaurl
-          default: "jdbc:postgresql://172.23.119.185:5432/postgres?"
         - name: startdateload
           default: ""
         - name: starttime
@@ -64,16 +56,10 @@ resources:
           default: "log_db"
         - name: targetdbmainschema
           default: "INFINITY"
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: toemail
-          default: "Nitu.Kumari4@nivabupa.com"
+          default: "${var.toemail}"
       tasks:
         - task_key: infinity_member_merge_renewal
           notebook_task:

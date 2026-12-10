@@ -637,7 +637,7 @@ def single_row(df: DataFrame) -> dict:
 
 class JobExit(BaseException):
     """System.exit inside Talend Java: ends the job at once. BaseException, so tLogCatcher
-    (except Exception) does not see it, like Talend; tPostjob still runs (finally)."""
+    (except Exception) does not see it and tPostjob does not run, like Talend (the JVM exits)."""
 
     def __init__(self, code):
         super().__init__(code)
@@ -749,6 +749,37 @@ def get_secret(dbutils, key: str, env: str, scope: str = SECRET_SCOPE) -> str:
     return dbutils.secrets.get(scope=scope.format(env=env), key=key)
 
 
+def _secret_aes_key(key: str, env: str, scope: str) -> str:
+    """SQL for a 256-bit AES key derived (SHA-256) from a secret. On Databricks the secret is read inside Spark
+    with secret(), so it is never in the notebook or the query text; elsewhere (local tests) it comes from the
+    environment variable NB_SECRET_<KEY>."""
+    import os
+    if "DATABRICKS_RUNTIME_VERSION" in os.environ:
+        src = "secret('%s', '%s')" % (scope.format(env=env), key)
+    else:
+        value = os.environ.get("NB_SECRET_" + key.upper())
+        if value is None:
+            raise RuntimeError("secret %s: set NB_SECRET_%s to run off Databricks" % (key, key.upper()))
+        src = "'%s'" % value.replace("\\", "\\\\").replace("'", "\\'")
+    return "unhex(sha2(%s, 256))" % src
+
+
+def pgp_encrypt_col(col_name: str, key: str, env: str, scope: str = SECRET_SCOPE) -> Column:
+    """tPostgresqlOutput additional column `pgp_sym_encrypt(?, context.<key>)::varchar` replacing a column.
+
+    Delta has no pgcrypto: AES-GCM with a key derived from the same secret, stored as base64 text. NULL stays NULL.
+    NOT readable with Postgres pgp_sym_decrypt; use pgp_decrypt_col. (engine repo docs/DECISIONS.md P8)
+    """
+    return F.expr("base64(aes_encrypt(cast(`%s` as string), %s, 'GCM'))"
+                  % (col_name.replace("`", "``"), _secret_aes_key(key, env, scope)))
+
+
+def pgp_decrypt_col(col_name: str, key: str, env: str, scope: str = SECRET_SCOPE) -> Column:
+    """Reads a column written by pgp_encrypt_col."""
+    return F.expr("cast(aes_decrypt(unbase64(`%s`), %s, 'GCM') as string)"
+                  % (col_name.replace("`", "``"), _secret_aes_key(key, env, scope)))
+
+
 globalMap: dict = {}
 
 
@@ -796,6 +827,12 @@ def talend_schema(df: DataFrame, schema: list) -> DataFrame:
             out.append(F.col("`%s`" % field.name).cast(want).alias(field.name))
             changed = True
     return df.select(*out) if changed else df
+
+
+def java_trim(df: DataFrame, cols: list) -> DataFrame:
+    """tPostgresqlInput "Trim all the String/Char columns" (or per-column TRIM): Java String.trim(), which strips
+    every character up to U+0020 at both ends (Spark's trim strips spaces only). NULL stays NULL."""
+    return df.withColumns({c: F.regexp_replace(F.col("`%s`" % c), r"^[\x00-\x20]+|[\x00-\x20]+$", "") for c in cols})
 
 
 def read_table(table: str) -> DataFrame:
@@ -994,6 +1031,10 @@ def tSendMail(to: str, from_: str, subject: str, message: str,
     def split(value):
         return [a.strip() for a in (value or "").replace(",", ";").split(";") if a.strip()]
 
+    if not split(to) + split(cc) + split(bcc):
+        # addresses come from per-environment job parameters; an interactive run may have none
+        print("[tSendMail] no recipients configured, not sent: %s" % subject)
+        return False
     msg = MIMEText(message, text_subtype, encoding)
     msg["Subject"], msg["From"], msg["To"] = subject, from_, ", ".join(split(to))
     if cc:

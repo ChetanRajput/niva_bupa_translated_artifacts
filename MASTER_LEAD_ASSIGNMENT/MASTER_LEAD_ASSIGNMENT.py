@@ -23,10 +23,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'source_table_name': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
- 'sourcedbport': 'String',
  'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -34,10 +31,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'rejected_count': 'Integer',
@@ -49,7 +43,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'control_table': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'last_load_date': None,
@@ -58,10 +52,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'source_table_name': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'godseye',
- 'sourcedbport': '5432',
  'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -69,11 +60,8 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_presales',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
  'rejection_reason': None,
@@ -586,6 +574,7 @@ WHERE
   rnk = 1
 """), ['lead_id', 'agent_code_lead_assigned', 'agent_name_lead_assigned', 'lead_assigned_date', 'lead_assigned_time', 'lead_assigned_updated_date', 'lead_assigned_updated_time', 'lead_assigned_agent_active', 'lead_assigned_agent_group', 'lead_assigned_group_name', 'emp_code', 'emp_name', 'create_datetime_src', 'last_update_datetime_src', 'agent_code_created_by', 'agent_name_created_by', 'rds', 'rnk', 'repliciation_datetime_src'])
     df_row15 = talend_schema(df_row15, [('lead_id', 'String'), ('agent_code_lead_assigned', 'String'), ('agent_name_lead_assigned', 'String'), ('lead_assigned_date', 'Date'), ('lead_assigned_time', 'Date'), ('lead_assigned_updated_date', 'Date'), ('lead_assigned_updated_time', 'Date'), ('lead_assigned_agent_active', 'String'), ('lead_assigned_agent_group', 'String'), ('lead_assigned_group_name', 'String'), ('emp_code', 'String'), ('emp_name', 'String'), ('create_datetime_src', 'Date'), ('last_update_datetime_src', 'Date'), ('agent_code_created_by', 'String'), ('agent_name_created_by', 'String'), ('rds', 'String'), ('rnk', 'Integer'), ('repliciation_datetime_src', 'Date')])
+    df_row15 = java_trim(df_row15, ['lead_id', 'agent_code_lead_assigned', 'agent_name_lead_assigned', 'lead_assigned_agent_active', 'lead_assigned_agent_group', 'lead_assigned_group_name', 'emp_code', 'emp_name', 'agent_code_created_by', 'agent_name_created_by', 'rds'])  # Talend trims these on read
     # --- tUniqRow tUniqRow_1
     _uniq, _dups = tUniqRow(df_row15, ['lead_id', 'lead_assigned_agent_group', 'create_datetime_src'], case_sensitive=False)
     df_row1 = _uniq
@@ -765,6 +754,7 @@ WHERE
   rnk = 1
 """), ['lead_id', 'agent_code_lead_assigned', 'agent_name_lead_assigned', 'lead_assigned_date', 'lead_assigned_time', 'lead_assigned_updated_date', 'lead_assigned_updated_time', 'lead_assigned_agent_active', 'lead_assigned_agent_group', 'lead_assigned_group_name', 'emp_code', 'emp_name', 'create_datetime_src', 'last_update_datetime_src', 'agent_code_created_by', 'agent_name_created_by', 'rds', 'rnk', 'repliciation_datetime_src'])
     df_row16 = talend_schema(df_row16, [('lead_id', 'String'), ('agent_code_lead_assigned', 'String'), ('agent_name_lead_assigned', 'String'), ('lead_assigned_date', 'Date'), ('lead_assigned_time', 'Date'), ('lead_assigned_updated_date', 'Date'), ('lead_assigned_updated_time', 'Date'), ('lead_assigned_agent_active', 'String'), ('lead_assigned_agent_group', 'String'), ('lead_assigned_group_name', 'String'), ('emp_code', 'String'), ('emp_name', 'String'), ('create_datetime_src', 'Date'), ('last_update_datetime_src', 'Date'), ('agent_code_created_by', 'String'), ('agent_name_created_by', 'String'), ('rds', 'String'), ('rnk', 'Integer'), ('repliciation_datetime_src', 'Date')])
+    df_row16 = java_trim(df_row16, ['lead_id', 'agent_code_lead_assigned', 'agent_name_lead_assigned', 'lead_assigned_agent_active', 'lead_assigned_agent_group', 'lead_assigned_group_name', 'emp_code', 'emp_name', 'agent_code_created_by', 'agent_name_created_by', 'rds'])  # Talend trims these on read
     # --- tUniqRow tUniqRow_2
     _uniq, _dups = tUniqRow(df_row16, ['lead_id', 'lead_assigned_agent_group', 'create_datetime_src'], case_sensitive=False)
     df_row11 = _uniq
@@ -939,14 +929,16 @@ def sj_tSendMail_5():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tJava_17()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tJava_17, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

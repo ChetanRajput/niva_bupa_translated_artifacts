@@ -22,20 +22,13 @@ CONTEXT_TYPES = {'target_table_name': 'String',
  'incrementalload': 'Boolean',
  'fromemail': 'String',
  'fullload': 'Boolean',
- 'targetdbport': 'String',
- 'targetdbusername': 'String',
  'targetdblogschema': 'String',
- 'sourcejavaurl': 'String',
  'source_system': 'String',
- 'sourcedbserver': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
  'startdateload': 'String',
  'targetdbdatabase': 'String',
- 'sourcedbport': 'String',
- 'sourcedbusername': 'String',
  'toemail': 'String',
- 'targetjavaurl': 'String',
  'load_from_date': 'String',
  'control_table': 'String',
  'ods_data_load_status_table': 'String',
@@ -51,22 +44,15 @@ CONTEXT_DEFAULTS = {'target_table_name': 'policy_master',
  'sourcedbdatabase': 'postgres',
  'table_name': None,
  'incrementalload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
- 'targetdbport': '5432',
- 'targetdbusername': '@@REDACTED@@',
  'targetdblogschema': 'log_db',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'source_system': None,
- 'sourcedbserver': '172.23.119.185',
  'sourcedbmainschema': 'MAXIMUS',
  'sourcedbmainschema2': 'cur_sales',
  'startdateload': None,
  'targetdbdatabase': 'postgres',
- 'sourcedbport': '5432',
- 'sourcedbusername': '@@REDACTED@@',
- 'toemail': 'consultant.surajvishwakarma@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;Nitu.Kumari4@nivabupa.com;consultant.akashdevendragawande@nivabupa.com',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
+ 'toemail': None,
  'load_from_date': '01-01-1900 00:00',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
@@ -478,13 +464,16 @@ def sj_tDBOutput_5():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

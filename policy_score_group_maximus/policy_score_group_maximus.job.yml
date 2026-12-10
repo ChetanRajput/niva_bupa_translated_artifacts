@@ -14,21 +14,11 @@ resources:
           default: "control_prod"
         - name: dayscount
           default: ""
-        - name: dbclass
-          default: ""
         - name: dbdatabase
-          default: ""
-        - name: dbdriver
-          default: ""
-        - name: dbport
           default: ""
         - name: dbschema
           default: ""
-        - name: dbserver
-          default: ""
         - name: dbservicename
-          default: ""
-        - name: dbusername
           default: ""
         - name: enddateload
           default: ""
@@ -37,14 +27,12 @@ resources:
         - name: error_logs_table
           default: "error_logs"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incremental_end_datetime
           default: ""
         - name: incrementalload
-          default: ""
-        - name: javaurl
           default: ""
         - name: last_load_date
           default: ""
@@ -52,23 +40,13 @@ resources:
           default: "01-01-1900 00:00"
         - name: logdbdatabase
           default: ""
-        - name: logdbport
-          default: ""
         - name: logdbschema
-          default: ""
-        - name: logdbserver
-          default: ""
-        - name: logdbusername
-          default: ""
-        - name: logjavaurl
           default: ""
         - name: ods_data_load_status_table
           default: "ods_data_load_status_prod"
         - name: rejected_records_table
           default: "rejected_records"
         - name: saltkey
-          default: ""
-        - name: secretkey
           default: ""
         - name: source_system
           default: "MAXIMUS"
@@ -82,14 +60,8 @@ resources:
           default: "MAXIMUS"
         - name: sourcedbmainschema2
           default: ""
-        - name: sourcedbport
-          default: "5432"
         - name: sourcedbserver
           default: "172.23.119.185"
-        - name: sourcedbusername
-          default: "@@REDACTED@@"
-        - name: sourcejavaurl
-          default: "jdbc:postgresql://172.23.119.185:5432/postgres?"
         - name: startdateload
           default: ""
         - name: starttime
@@ -108,16 +80,10 @@ resources:
           default: "cur_mdm_master"
         - name: targetdbmainschema3
           default: ""
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: toemail
-          default: "sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;"
+          default: "${var.toemail}"
       tasks:
         - task_key: policy_score_group_maximus
           notebook_task:

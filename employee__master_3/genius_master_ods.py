@@ -18,13 +18,8 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'table_name': 'String',
  'ods_target_table_name': 'String',
  'context_file_path': 'String',
- 'dbclass': 'String',
- 'dbdriver': 'String',
- 'dbusername': 'String',
- 'javaurl': 'String',
  'last_load_date': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'dayscount': 'Integer',
  'enddateload': 'String',
  'endtime': 'Date',
@@ -35,19 +30,12 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
- 'sourcedbport': 'String',
- 'sourcedbserver': 'String',
- 'sourcedbusername': 'String',
- 'sourcejavaurl': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'file_path': 'String',
  'max_rejection_id': 'Integer',
@@ -79,13 +67,8 @@ CONTEXT_DEFAULTS = {'load_from_date': '1/1/1900 0:00',
  'table_name': None,
  'ods_target_table_name': 'employee_master',
  'context_file_path': None,
- 'dbclass': None,
- 'dbdriver': None,
- 'dbusername': None,
- 'javaurl': None,
  'last_load_date': None,
  'saltkey': None,
- 'secretkey': None,
  'dayscount': None,
  'enddateload': None,
  'endtime': None,
@@ -96,20 +79,13 @@ CONTEXT_DEFAULTS = {'load_from_date': '1/1/1900 0:00',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'File_Staging',
  'sourcedbmainschema2': None,
- 'sourcedbport': '5432',
- 'sourcedbserver': '172.23.119.185',
- 'sourcedbusername': '@@REDACTED@@',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_mdm_master',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Nitu.Kumari4@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;Deepak.Pokhariyal@nivabupa.com;Vijay.Bhardwaj@nivabupa.com',
+ 'toemail': None,
  'file_path': '/Data/Employee_Incremental_Files/',
  'max_rejection_id': None,
  'rejection_reason': None,
@@ -139,6 +115,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -573,6 +550,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.`{context.ods_target_table_name}`
 """), ['employee_code', 'emp_branch_code', 'i_branch_name', 'logical_unit_code', 'sub_channel_id'])
     df_row19 = talend_schema(df_row19, [('employee_code', 'String'), ('emp_branch_code', 'String'), ('i_branch_name', 'String'), ('logical_unit_code', 'String'), ('sub_channel_id', 'String')])
+    df_row19 = java_trim(df_row19, ['employee_code', 'emp_branch_code', 'i_branch_name', 'logical_unit_code', 'sub_channel_id'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_17 (employee_master)
     # tPostgresqlInput tDBInput_17 is deactivated in Talend
     # --- tPostgresqlInput tDBInput_9 (contract_master_stg)
@@ -753,6 +731,7 @@ SELECT
 FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.`{context.ods_target_table_name}`
 """), ['employee_code', 'emp_branch_code', 'i_branch_name', 'logical_unit_code', 'sub_channel_id'])
     df_row28 = talend_schema(df_row28, [('employee_code', 'String'), ('emp_branch_code', 'String'), ('i_branch_name', 'String'), ('logical_unit_code', 'String'), ('sub_channel_id', 'String')])
+    df_row28 = java_trim(df_row28, ['employee_code', 'emp_branch_code', 'i_branch_name', 'logical_unit_code', 'sub_channel_id'])  # Talend trims these on read
     # --- tMap tMap_17
     _m = df_row26.alias('row26')
     _lk = df_row28.alias('row28')
@@ -974,13 +953,16 @@ WHERE
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

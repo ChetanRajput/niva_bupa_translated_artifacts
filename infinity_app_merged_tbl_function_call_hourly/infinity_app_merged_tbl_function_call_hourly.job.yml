@@ -16,14 +16,6 @@ resources:
           default: ""
         - name: sourcedbmainschema
           default: "\"INFINITY\""
-        - name: sourcedbport
-          default: ""
-        - name: sourcedbserver
-          default: ""
-        - name: sourcedbusername
-          default: ""
-        - name: sourcejavaurl
-          default: ""
         - name: work_mem
           default: ""
       tasks:

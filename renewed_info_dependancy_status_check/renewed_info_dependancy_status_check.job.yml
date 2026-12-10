@@ -24,14 +24,6 @@ resources:
           default: "postgres"
         - name: targetdblogschema
           default: "log_db"
-        - name: targetdbport
-          default: "5432"
-        - name: targetdbserver
-          default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
       tasks:
         - task_key: renewed_info_dependancy_status_check
           notebook_task:

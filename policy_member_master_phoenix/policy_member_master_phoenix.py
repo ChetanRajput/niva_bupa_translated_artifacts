@@ -25,10 +25,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'sourcedbdatabase': 'String',
  'sourcedbmainschema': 'String',
  'sourcedbmainschema2': 'String',
- 'dbdriver': 'String',
- 'javaurl': 'String',
  'dbclass': 'String',
- 'dbusername': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'table_name': 'String',
@@ -36,18 +33,10 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
- 'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
  'max_rejection_id': 'Integer',
  'last_load_date': 'String',
  'last_load_date2': 'String',
- 'sourcedbport': 'Integer',
- 'sourcedbserver': 'String',
- 'sourcejavaurl': 'String',
- 'sourcedbusername': 'String',
  'ods_data_load_status_table': 'String',
  'control_table': 'String',
  'error_logs_table': 'String',
@@ -60,7 +49,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
 CONTEXT_DEFAULTS = {'dayscount': None,
  'enddateload': None,
  'endtime': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '1/1/1900 0:00',
@@ -70,10 +59,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
  'sourcedbmainschema2': 'PHOENIX',
- 'dbdriver': None,
- 'javaurl': None,
  'dbclass': None,
- 'dbusername': None,
  'startdateload': None,
  'starttime': None,
  'table_name': None,
@@ -81,18 +67,10 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
- 'targetdbport': '5432',
- 'targetdbserver': '172.23.119.186',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?',
- 'toemail': 'sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;',
+ 'toemail': None,
  'max_rejection_id': None,
  'last_load_date': None,
  'last_load_date2': None,
- 'sourcedbport': '5432',
- 'sourcedbserver': '172.23.119.185',
- 'sourcejavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
- 'sourcedbusername': '@@REDACTED@@',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
@@ -761,6 +739,7 @@ WHERE
   source_application = 'PHOENIX'
 """), ['member_no', 'member_end_date', 'policy_number'])
     df_row24 = talend_schema(df_row24, [('member_no', 'String'), ('member_end_date', 'Date'), ('policy_number', 'String')])
+    df_row24 = java_trim(df_row24, ['member_no', 'policy_number'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_4 (policy_member_premium)
     df_row5 = by_position(read_sql(f"""
 SELECT
@@ -768,6 +747,7 @@ SELECT
 FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.final_policy_member_master_ph
 """), ['membership_id', 'transaction_id', 'member_no', 'mbr_risk_startdate', 'mbr_risk_enddate', 'policy_no', 'cont_no', 'cont_yymm', 'create_date_src', 'upd_date_src', 'replicationdatetime', 'last_upd_date', 'family_id', 'net_premium', 'transaction_status', 'transaction_status_upd'])
     df_row5 = talend_schema(df_row5, [('membership_id', 'String'), ('transaction_id', 'String'), ('member_no', 'String'), ('mbr_risk_startdate', 'Date'), ('mbr_risk_enddate', 'Date'), ('policy_no', 'String'), ('cont_no', 'String'), ('cont_yymm', 'String'), ('create_date_src', 'Date'), ('upd_date_src', 'Date'), ('replicationdatetime', 'Date'), ('last_upd_date', 'Date'), ('family_id', 'String'), ('net_premium', 'BigDecimal'), ('transaction_status', 'String'), ('transaction_status_upd', 'String')])
+    df_row5 = java_trim(df_row5, ['membership_id', 'transaction_id', 'member_no', 'policy_no', 'cont_no', 'cont_yymm', 'family_id', 'transaction_status', 'transaction_status_upd'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_5 (MR_MEMBER)
     df_row6 = by_position(read_sql(f"""
 SELECT
@@ -817,6 +797,7 @@ LEFT JOIN `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.SY_SYS_CODE AS d
   AND d.`SYS_TYPE` = 'MBR_TERM_REASON'
 """), ['CONT_NO', 'MBR_NO', 'REG_DATE', 'STATUS', 'COI', 'GPA_SUM_INSURED', 'GCC_SUM_INSURED', 'GROUP_SUM_INSURED', 'SUM_INSURED', 'TERM_DATE', 'MBR_TYPE', 'MBR_PA_OPTED', 'STAFF_NO', 'DOB', 'MBR_TERM_REASON', 'PREV_MBRSHP_NO', 'PREV_MBR_NO', 'EDESC', 'NAME', 'relationship_with_proposer', 'policy_exclusion', 'member_effective_date', 'member_cancellation_date', 'loading_per_member', 'date_of_joining', 'previouspolicyindicator', 'gender'])
     df_row6 = talend_schema(df_row6, [('CONT_NO', 'String'), ('MBR_NO', 'String'), ('REG_DATE', 'Date'), ('STATUS', 'String'), ('COI', 'String'), ('GPA_SUM_INSURED', 'BigDecimal'), ('GCC_SUM_INSURED', 'BigDecimal'), ('GROUP_SUM_INSURED', 'BigDecimal'), ('SUM_INSURED', 'BigDecimal'), ('TERM_DATE', 'Date'), ('MBR_TYPE', 'String'), ('MBR_PA_OPTED', 'Integer'), ('STAFF_NO', 'String'), ('DOB', 'Date'), ('MBR_TERM_REASON', 'String'), ('PREV_MBRSHP_NO', 'String'), ('PREV_MBR_NO', 'String'), ('EDESC', 'String'), ('NAME', 'String'), ('relationship_with_proposer', 'String'), ('policy_exclusion', 'String'), ('member_effective_date', 'Date'), ('member_cancellation_date', 'Date'), ('loading_per_member', 'BigDecimal'), ('date_of_joining', 'Date'), ('previouspolicyindicator', 'String'), ('gender', 'String')])
+    df_row6 = java_trim(df_row6, ['CONT_NO', 'MBR_NO', 'STATUS', 'COI', 'MBR_TYPE', 'STAFF_NO', 'MBR_TERM_REASON', 'PREV_MBRSHP_NO', 'PREV_MBR_NO', 'EDESC', 'NAME', 'relationship_with_proposer', 'policy_exclusion', 'previouspolicyindicator', 'gender'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_8 (MR_CONTRACT)
     df_row9 = by_position(read_sql(f"""
 SELECT
@@ -827,6 +808,7 @@ SELECT
 FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.MR_CONTRACT /* where \"CONT_NO\"='51029900' */
 """), ['APP_NO', 'RENEW_YEAR_NO', 'CONT_NO', 'CONT_YYMM'])
     df_row9 = talend_schema(df_row9, [('APP_NO', 'String'), ('RENEW_YEAR_NO', 'String'), ('CONT_NO', 'String'), ('CONT_YYMM', 'String')])
+    df_row9 = java_trim(df_row9, ['APP_NO', 'RENEW_YEAR_NO', 'CONT_NO', 'CONT_YYMM'])  # Talend trims these on read
     # --- tPostgresqlInput tDBInput_9 (BT_PLAN_RELATION_LIMIT)
     df_row15 = by_position(read_sql(f"""
 SELECT
@@ -859,6 +841,7 @@ INNER JOIN (
   ON A.`PLAN_ID` = C.`PLAN_ID` /* where C.\"CONT_NO\"='51029900' */
 """), ['CONT_NO', 'CONT_YYMM', 'PLAN_LIMIT', 'PROD_TYPE', 'MEMBER_TYPE'])
     df_row15 = talend_schema(df_row15, [('CONT_NO', 'String'), ('CONT_YYMM', 'String'), ('PLAN_LIMIT', 'BigDecimal'), ('PROD_TYPE', 'String'), ('MEMBER_TYPE', 'String')])
+    df_row15 = java_trim(df_row15, ['CONT_NO', 'CONT_YYMM', 'PROD_TYPE', 'MEMBER_TYPE'])  # Talend trims these on read
     # --- tMap tMap_2
     _m = df_row5.alias('row5')
     _lk = df_row6.alias('row6')
@@ -1210,13 +1193,16 @@ def sj_tDBRow_8():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

@@ -12,18 +12,8 @@ from pyspark.sql import functions as F
 set_job_timezone()  # IST like Talend (docs/DECISIONS.md D8)
 
 jobName = 'NBFC_CYPHER_INCREMENTAL_LOAD'
-CONTEXT_TYPES = {'sourcedbserver': 'String',
- 'sourcedbdatabase': 'String',
- 'sourcedbusername': 'String',
- 'sourcedbport': 'String',
- 'sourcedbmainschema': 'String',
- 'sourcejavaurl': 'String'}
-CONTEXT_DEFAULTS = {'sourcedbserver': None,
- 'sourcedbdatabase': None,
- 'sourcedbusername': None,
- 'sourcedbport': None,
- 'sourcedbmainschema': '"INFINITY"',
- 'sourcejavaurl': None}  # non-secret values from the Talend context file
+CONTEXT_TYPES = {'sourcedbdatabase': 'String', 'sourcedbmainschema': 'String'}
+CONTEXT_DEFAULTS = {'sourcedbdatabase': None, 'sourcedbmainschema': '"INFINITY"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -109,13 +99,15 @@ def sj_tDBConnection_2():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-        sj_tDBRow_2()
-    except Exception as _exc:
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, sj_tDBRow_2, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

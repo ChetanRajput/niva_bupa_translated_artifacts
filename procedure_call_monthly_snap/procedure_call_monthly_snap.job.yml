@@ -21,7 +21,7 @@ resources:
         - name: error_logs_table
           default: "error_logs"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incremental_end_datetime
@@ -48,14 +48,6 @@ resources:
           default: ""
         - name: sourcedbmainschema
           default: ""
-        - name: sourcedbport
-          default: ""
-        - name: sourcedbserver
-          default: ""
-        - name: sourcedbusername
-          default: ""
-        - name: sourcejavaurl
-          default: ""
         - name: startdateload
           default: ""
         - name: starttime
@@ -70,16 +62,10 @@ resources:
           default: "log_db"
         - name: targetdbmainschema
           default: ""
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: toemail
-          default: "consultant.mahimasingla@nivabupa.com"
+          default: "${var.toemail}"
       tasks:
         - task_key: procedure_call_monthly_snap
           notebook_task:

@@ -16,15 +16,12 @@ CONTEXT_TYPES = {'schemaname': 'String',
  'viewname': 'String',
  'labelname': 'String',
  'targetdbserver': 'String',
- 'targetdbport': 'String',
  'targetdbmainschema': 'String',
  'targetdbdatabase': 'String',
- 'targetdbusername': 'String',
  'control_table': 'String',
  'starttime': 'Date',
  'toemail': 'String',
  'fromemail': 'String',
- 'targetjavaurl': 'String',
  'error_logs_table': 'String',
  'ods_data_load_status_table': 'String',
  'source_table_name': 'String',
@@ -33,15 +30,12 @@ CONTEXT_DEFAULTS = {'schemaname': '"cur_preprod_claims"',
  'viewname': '"claims_cashless_mv"',
  'labelname': None,
  'targetdbserver': None,
- 'targetdbport': None,
  'targetdbmainschema': None,
  'targetdbdatabase': None,
- 'targetdbusername': None,
  'control_table': None,
  'starttime': None,
  'toemail': None,
  'fromemail': None,
- 'targetjavaurl': None,
  'error_logs_table': None,
  'ods_data_load_status_table': None,
  'source_table_name': None,
@@ -272,13 +266,16 @@ def sj_tDie_1():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

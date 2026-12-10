@@ -24,32 +24,21 @@ CONTEXT_TYPES = {'last_load_date': 'String',
  'target_table_name': 'String',
  'dayscount': 'Integer',
  'dbdatabase': 'String',
- 'dbdriver': 'String',
- 'dbport': 'String',
  'dbschema': 'String',
- 'dbserver': 'String',
  'dbservicename': 'String',
- 'dbusername': 'String',
  'enddateload': 'String',
  'fromemail': 'String',
  'fullload': 'Boolean',
  'incrementalload': 'Boolean',
- 'javaurl': 'String',
  'saltkey': 'String',
- 'secretkey': 'String',
  'startdateload': 'String',
  'starttime': 'Date',
  'targetdbdatabase': 'String',
  'targetdblogschema': 'String',
  'targetdbmainschema': 'String',
- 'targetdbport': 'String',
  'targetdbserver': 'String',
- 'targetdbusername': 'String',
- 'targetjavaurl': 'String',
  'toemail': 'String',
- 'sourcedbport': 'String',
  'postgre_source_stg_AdditionalParams': 'String',
- 'sourcedbusername': 'String',
  'postgretarget_AdditionalParams': 'String',
  'control': 'String',
  'stg_data_load_status': 'String',
@@ -70,33 +59,21 @@ CONTEXT_DEFAULTS = {'last_load_date': None,
  'target_table_name': None,
  'dayscount': None,
  'dbdatabase': 'crm_prod',
- 'dbdriver': 'postgresql-42.6.0.jar',
- 'dbport': '5432,',
  'dbschema': None,
- 'dbserver': 'crm-prod.ct00axijxacw.ap-south-1.rds.amazonaws.com',
  'dbservicename': None,
- 'dbusername': '@@REDACTED@@',
  'enddateload': None,
- 'fromemail': 'talend-uat@nivabupa.com',
+ 'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'javaurl': 'jdbc:postgresql://crm-prod.ct00axijxacw.ap-south-1.rds.amazonaws.com:5432/crm_prod?',
  'saltkey': None,
- 'secretkey': 'SEcretDwh',
  'startdateload': None,
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'godseye',
- 'targetdbport': '5432',
  'targetdbserver': '172.23.119.185',
- 'targetdbusername': '@@REDACTED@@',
- 'targetjavaurl': 'jdbc:postgresql://172.23.119.185:5432/postgres?',
- 'toemail': 'Shikha.Jain@nivabupa.com '
-            ';consultant.surajvishwakarma@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;consultant.geethathota@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.abhishek.srivastava@nivabupa.com;Consultant.AvineeshRana@nivabupa.com;consultant.mahimasingla@nivabupa.com;consultant.srishtirathore@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;consultant.krishamakwana@nivabupa.com',
- 'sourcedbport': None,
+ 'toemail': None,
  'postgre_source_stg_AdditionalParams': None,
- 'sourcedbusername': None,
  'postgretarget_AdditionalParams': None,
  'control': 'control',
  'stg_data_load_status': 'stg_data_load_status',
@@ -110,6 +87,7 @@ env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
 # Secret context variables come from the secret scope, never from parameters:
 # context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.secretkey = get_secret(dbutils, 'secretkey', env)  # enable if a non-Delta source needs it
 # context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
 # context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
 
@@ -549,8 +527,8 @@ FROM `nivabupa_{env}_public_catalog`.nivabupa_public_raw.`{context.source_table_
 )
     # --- tPostgresqlOutput tDBOutput_7 (output)
     _t = f"nivabupa_{env}_godseye_catalog.nivabupa_godseye_raw.{context.targettablename}"
-    create_table_if_not_exists(df_out1.select(F.col("etl_load_date").alias("etl_load_date"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), F.col("lead_phone_number").alias("lead_phone_number"), F.col("called_phone_number").alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t)
-    _res = write_delta(df_out1.select(F.col("etl_load_date").alias("etl_load_date"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), F.col("lead_phone_number").alias("lead_phone_number"), F.col("called_phone_number").alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t, 'INSERT')
+    create_table_if_not_exists(df_out1.select(F.col("etl_load_date").alias("etl_load_date"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), pgp_encrypt_col("lead_phone_number", 'secretkey', env).alias("lead_phone_number"), pgp_encrypt_col("called_phone_number", 'secretkey', env).alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t)
+    _res = write_delta(df_out1.select(F.col("etl_load_date").alias("etl_load_date"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), pgp_encrypt_col("lead_phone_number", 'secretkey', env).alias("lead_phone_number"), pgp_encrypt_col("called_phone_number", 'secretkey', env).alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t, 'INSERT')
     for _k, _v in _res.items():
         globalMap["tDBOutput_7_" + _k] = _v
 
@@ -645,7 +623,7 @@ WHERE
 )
     # --- tPostgresqlOutput tDBOutput_8 (output)
     _t = f"nivabupa_{env}_godseye_catalog.nivabupa_godseye_raw.{context.targettablename}"
-    _res = write_delta(df_out2.select(F.col("etl_load_date").alias("etl_load_date"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), F.col("lead_phone_number").alias("lead_phone_number"), F.col("called_phone_number").alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t, 'UPDATE_OR_INSERT', keys=['id'])
+    _res = write_delta(df_out2.select(F.col("etl_load_date").alias("etl_load_date"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), pgp_encrypt_col("lead_phone_number", 'secretkey', env).alias("lead_phone_number"), pgp_encrypt_col("called_phone_number", 'secretkey', env).alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t, 'UPDATE_OR_INSERT', keys=['id'])
     for _k, _v in _res.items():
         globalMap["tDBOutput_8_" + _k] = _v
 
@@ -752,7 +730,7 @@ FROM `nivabupa_{env}_public_catalog`.nivabupa_public_raw.`{context.source_table_
 )
     # --- tPostgresqlOutput tDBOutput_9 (output)
     _t = f"nivabupa_{env}_history_godseye_catalog.nivabupa_history_godseye_raw.{context.targethistorytablename}"
-    _res = write_delta(df_out3.select(F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), F.col("lead_phone_number").alias("lead_phone_number"), F.col("called_phone_number").alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number"), F.col("etl_load_date").alias("etl_load_date"), F.col("job_name").alias("job_name")), _t, 'INSERT', keys=['id'])
+    _res = write_delta(df_out3.select(F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), pgp_encrypt_col("lead_phone_number", 'secretkey', env).alias("lead_phone_number"), pgp_encrypt_col("called_phone_number", 'secretkey', env).alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number"), F.col("etl_load_date").alias("etl_load_date"), F.col("job_name").alias("job_name")), _t, 'INSERT', keys=['id'])
     for _k, _v in _res.items():
         globalMap["tDBOutput_9_" + _k] = _v
 
@@ -848,7 +826,7 @@ WHERE
 )
     # --- tPostgresqlOutput tDBOutput_10 (output)
     _t = f"nivabupa_{env}_history_godseye_catalog.nivabupa_history_godseye_raw.{context.targethistorytablename}"
-    _res = write_delta(df_out4.select(F.col("etl_load_date").alias("etl_load_date"), F.col("job_name").alias("job_name"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), F.col("lead_phone_number").alias("lead_phone_number"), F.col("called_phone_number").alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t, 'INSERT', keys=['id'])
+    _res = write_delta(df_out4.select(F.col("etl_load_date").alias("etl_load_date"), F.col("job_name").alias("job_name"), F.col("id").alias("id"), F.col("created_at").alias("created_at"), F.col("updated_at").alias("updated_at"), F.col("call_id").alias("call_id"), pgp_encrypt_col("lead_phone_number", 'secretkey', env).alias("lead_phone_number"), pgp_encrypt_col("called_phone_number", 'secretkey', env).alias("called_phone_number"), F.col("call_date_time").alias("call_date_time"), F.col("call_answer_date_time").alias("call_answer_date_time"), F.col("call_hang_up_date_time").alias("call_hang_up_date_time"), F.col("duration").alias("duration"), F.col("talktime").alias("talktime"), F.col("call_disposition").alias("call_disposition"), F.col("agent_code").alias("agent_code"), F.col("lead_id").alias("lead_id"), F.col("agent_id").alias("agent_id"), F.col("after_call_status").alias("after_call_status"), F.col("after_call_sub_status").alias("after_call_sub_status"), F.col("before_call_status").alias("before_call_status"), F.col("before_call_sub_status").alias("before_call_sub_status"), F.col("status").alias("status"), F.col("recording_url").alias("recording_url"), F.col("disconnected_by").alias("disconnected_by"), F.col("asterisk_duration").alias("asterisk_duration"), F.col("asterisk_talktime").alias("asterisk_talktime"), F.col("call_type").alias("call_type"), F.col("hangup_cause_code").alias("hangup_cause_code"), F.col("call_category").alias("call_category"), F.col("ivr_answer_time").alias("ivr_answer_time"), F.col("queue_agent_code").alias("queue_agent_code"), F.col("queue_answer_time").alias("queue_answer_time"), F.col("queue_enter_time").alias("queue_enter_time"), F.col("mark_complete_mode").alias("mark_complete_mode"), F.col("mark_complete_time").alias("mark_complete_time"), F.col("hangup_crm_time").alias("hangup_crm_time"), F.col("lead_open_status").alias("lead_open_status"), F.col("pri_number").alias("pri_number")), _t, 'INSERT', keys=['id'])
     for _k, _v in _res.items():
         globalMap["tDBOutput_10_" + _k] = _v
 
@@ -908,13 +886,16 @@ def sj_tDie_3():
 # COMMAND ----------
 
 def main():
-    try:
-        sj_tPrejob_1()
-    except Exception as _exc:
-        sj_tLogCatcher_1(_exc)
-        raise
-    finally:
-        sj_tPostjob_1()
+    _failed = []
+    for _sj in (sj_tPrejob_1, ):
+        try:
+            _sj()
+        except Exception as _exc:
+            sj_tLogCatcher_1(_exc)
+            _failed.append(_exc)
+    sj_tPostjob_1()
+    if _failed:
+        raise _failed[0]
 
 
 run_job(main)

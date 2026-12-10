@@ -30,13 +30,7 @@ resources:
           default: ""
         - name: targetdbmainschema
           default: ""
-        - name: targetdbport
-          default: ""
         - name: targetdbserver
-          default: ""
-        - name: targetdbusername
-          default: ""
-        - name: targetjavaurl
           default: ""
         - name: toemail
           default: ""

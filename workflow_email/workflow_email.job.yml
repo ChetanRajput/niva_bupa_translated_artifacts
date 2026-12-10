@@ -16,11 +16,7 @@ resources:
           default: ""
         - name: dbdatabase
           default: ""
-        - name: dbport
-          default: ""
         - name: dbschema
-          default: ""
-        - name: dbserver
           default: ""
         - name: dbservicename
           default: ""
@@ -31,7 +27,7 @@ resources:
         - name: error_logs_table
           default: "error_logs"
         - name: fromemail
-          default: "talend-uat@nivabupa.com"
+          default: "${var.fromemail}"
         - name: fullload
           default: ""
         - name: incremental_end_datetime
@@ -58,8 +54,6 @@ resources:
           default: ""
         - name: saltkey
           default: ""
-        - name: secretkey
-          default: ""
         - name: source_system
           default: "WDMS"
         - name: source_system2
@@ -74,14 +68,8 @@ resources:
           default: "File_Staging"
         - name: sourcedbmainschema4
           default: "MAXIMUS"
-        - name: sourcedbport
-          default: "5432"
         - name: sourcedbserver
           default: "172.23.119.185"
-        - name: sourcedbusername
-          default: "@@REDACTED@@"
-        - name: sourcejavaurl
-          default: "jdbc:postgresql://172.23.119.185:5432/postgres?"
         - name: startdateload
           default: ""
         - name: starttime
@@ -96,18 +84,12 @@ resources:
           default: "log_db"
         - name: targetdbmainschema
           default: "cur_operations"
-        - name: targetdbport
-          default: "5432"
         - name: targetdbserver
           default: "172.23.119.186"
-        - name: targetdbusername
-          default: "@@REDACTED@@"
         - name: targetetlerrorlogschema
           default: ""
-        - name: targetjavaurl
-          default: "jdbc:postgresql://172.23.119.186:5432/postgres?"
         - name: toemail
-          default: "sunbeam.support1@nivabupa.com;Consultant.JohnGeorge@nivabupa.com;ashish.jain2@nivabupa.com;Nitu.Kumari4@nivabupa.com;Shikha.Jain@nivabupa.com;consultant.sudhakarchavan@nivabupa.com;consultant.surajvishwakarma@nivabupa.com;consultant.hedyatullah@nivabupa.com;consultant.akashdevendragawande@nivabupa.com;consultant.abhisheksrivastava@nivabupa.com;consultant.kishornamdeokalaskar@nivabupa.com;"
+          default: "${var.toemail}"
         - name: update_count
           default: ""
       tasks:
