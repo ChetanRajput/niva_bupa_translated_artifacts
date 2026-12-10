@@ -1,0 +1,593 @@
+# Databricks notebook source
+# Translated from Talend job banca_branch_wise_gwp 0.4 (banca_branch_wise_gwp/process/banca_branch_wise_gwp_0.4.item)
+# by niva_bupa_translator_engine. DO NOT EDIT: fixes go to translator rules or answers.json.
+# Stubs: lines marked @@STUB@@ raise until answered (see todo.json).
+
+# COMMAND ----------
+
+import os, sys
+sys.path.append(os.path.abspath('../common_artifacts'))
+from common_functions import *  # noqa: F401,F403
+from pyspark.sql import functions as F
+set_job_timezone()  # IST like Talend (docs/DECISIONS.md D8)
+
+jobName = 'banca_branch_wise_gwp'
+CONTEXT_TYPES = {'dayscount': 'Integer',
+ 'starttime': 'Date',
+ 'incrementalload': 'Boolean',
+ 'fullload': 'Boolean',
+ 'enddateload': 'String',
+ 'startdateload': 'String',
+ 'fromemail': 'String',
+ 'toemail': 'String',
+ 'javaurl': 'String',
+ 'dbusername': 'String',
+ 'dbdriver': 'String',
+ 'dbclass': 'String',
+ 'targetdbusername': 'String',
+ 'targetjavaurl': 'String',
+ 'targetdbserver': 'String',
+ 'targetdbport': 'String',
+ 'targetdbdatabase': 'String',
+ 'targetdbmainschema': 'String',
+ 'targetdblogschema': 'String',
+ 'secretkey': 'String',
+ 'saltkey': 'String',
+ 'dbserver': 'String',
+ 'dbport': 'String',
+ 'dbdatabase': 'String',
+ 'dbschema': 'String',
+ 'dbservicename': 'String',
+ 'incremental_end_datetime': 'String',
+ 'error_logs_table': 'String',
+ 'ods_data_load_status_table': 'String',
+ 'environment': 'String',
+ 'control_table': 'String',
+ 'load_from_date': 'String',
+ 'target_table_name': 'String',
+ 'source_table_name': 'String',
+ 'sourcedbdatabase': 'String',
+ 'table_name': 'String',
+ 'source_system2': 'String',
+ 'sourcejavaurl': 'String',
+ 'source_system': 'String',
+ 'sourcedbserver': 'String',
+ 'sourcedbmainschema': 'String',
+ 'sourcedbmainschema2': 'String',
+ 'endtime': 'Date',
+ 'sourcedbport': 'String',
+ 'sourcedbusername': 'String',
+ 'last_load_date': 'String',
+ 'config_file_path': 'String',
+ 'targetdbmainschema2': 'String',
+ 'startDate': 'String'}
+CONTEXT_DEFAULTS = {'dayscount': None,
+ 'starttime': None,
+ 'incrementalload': None,
+ 'fullload': None,
+ 'enddateload': None,
+ 'startdateload': None,
+ 'fromemail': 'talend-uat@nivabupa.com',
+ 'toemail': 'Nitu.Kumari4@nivabupa.com',
+ 'javaurl': None,
+ 'dbusername': None,
+ 'dbdriver': None,
+ 'dbclass': None,
+ 'targetdbusername': '@@REDACTED@@',
+ 'targetjavaurl': None,
+ 'targetdbserver': '172.23.119.20',
+ 'targetdbport': '1433',
+ 'targetdbdatabase': 'PROD_CRM_Spectrum_Sync',
+ 'targetdbmainschema': 'dbo',
+ 'targetdblogschema': 'log_db',
+ 'secretkey': None,
+ 'saltkey': None,
+ 'dbserver': None,
+ 'dbport': None,
+ 'dbdatabase': None,
+ 'dbschema': None,
+ 'dbservicename': None,
+ 'incremental_end_datetime': None,
+ 'error_logs_table': 'error_logs',
+ 'ods_data_load_status_table': 'ods_data_load_status',
+ 'environment': None,
+ 'control_table': 'control',
+ 'load_from_date': '2025-04-01 00:00:00',
+ 'target_table_name': None,
+ 'source_table_name': None,
+ 'sourcedbdatabase': 'postgres',
+ 'table_name': None,
+ 'source_system2': None,
+ 'sourcejavaurl': 'jdbc:postgresql://172.23.119.186:5432/postgres?tcpKeepAlive=true&socketTimeout=0',
+ 'source_system': 'ODS',
+ 'sourcedbserver': '172.23.119.186',
+ 'sourcedbmainschema': 'dwh_sales',
+ 'sourcedbmainschema2': 'cur_sales',
+ 'endtime': None,
+ 'sourcedbport': '5432',
+ 'sourcedbusername': '@@REDACTED@@',
+ 'last_load_date': None,
+ 'config_file_path': '"/home/nivanewbi/banca_branch_wise_gwp.csv',
+ 'targetdbmainschema2': None,
+ 'startDate': None}  # non-secret values from the Talend context file
+context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
+env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
+pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
+# Secret context variables come from the secret scope, never from parameters:
+# context.dbpassword = get_secret(dbutils, 'dbpassword', env)  # enable if a non-Delta source needs it
+# context.sourcedbpassword = get_secret(dbutils, 'sourcedbpassword', env)  # enable if a non-Delta source needs it
+# context.targetdbpassword = get_secret(dbutils, 'targetdbpassword', env)  # enable if a non-Delta source needs it
+
+# COMMAND ----------
+
+def sj_tPrejob_1():
+    """Talend subjob starting at tPrejob_1."""
+    globalMap["__current_component"] = 'tPrejob_1'
+    # --- tPrejob tPrejob_1
+    # tPrejob tPrejob_1: nothing to do on Databricks (Delta, no connections)
+    pass
+    sj_tJava_1()  # COMPONENT_OK tPrejob_1 -> tJava_1
+
+def sj_tJava_1():
+    """Talend subjob starting at tJava_1."""
+    globalMap["__current_component"] = 'tJava_1'
+    # --- tJava tJava_1
+    print(jstr(jconcat('Starting Job : ', jobName)))
+    context.source_table_name = 'policy_premium'
+    context.target_table_name = 'banca_branch_wise_gwp'
+    sj_tDBConnection_1()  # COMPONENT_OK tJava_1 -> tDBConnection_1
+    sj_tJava_3()  # SUBJOB_OK tJava_1 -> tJava_3
+
+def sj_tJava_2():
+    """Talend subjob starting at tJava_2."""
+    globalMap["__current_component"] = 'tJava_2'
+    # --- tJava tJava_2
+    globalMap['message_src'] = jconcat('Target DB connectivity failed for : ', context.targetdbserver)
+    sj_tSendMail_1()  # COMPONENT_OK tJava_2 -> tSendMail_1
+
+def sj_tSendMail_1():
+    """Talend subjob starting at tSendMail_1."""
+    globalMap["__current_component"] = 'tSendMail_1'
+    # --- tSendMail tSendMail_1
+    tSendMail(to=context.toemail, from_=context.fromemail, subject=jconcat('Talend Job Failed - ', jobName), message=jconcat(jconcat(jconcat(jconcat(jconcat(jconcat(jconcat(jconcat('<html>\r\n<body>\r\n<p> The talend job has been failed. Please find the job details below:</p>\r\n<p>Job Name: ', jobName), '</p>\r\n<p>Execution ID : '), pid), '</p>\r\n<p>Time:  '), context.starttime), '</p>\r\n<p>Error Message: '), globalMap.get('message_src')), '</p>\r\n</body>\r\n</html>'), smtp_host='mail.nivabupa.com', smtp_port=25, cc=None, bcc=None, text_subtype='html', auth=False, dbutils=dbutils, env=env, die_on_error=True)
+
+def sj_tJava_3():
+    """Talend subjob starting at tJava_3."""
+    globalMap["__current_component"] = 'tJava_3'
+    # --- tJava tJava_3
+    # @@STUB:Jb33a5ba3a6@@ java_block: static LocalDate.now
+    raise NotImplementedError("Jb33a5ba3a6: tJava tJava_3, see todo.json")
+    sj_tJava_4()  # SUBJOB_OK tJava_3 -> tJava_4
+
+def sj_tJava_4():
+    """Talend subjob starting at tJava_4."""
+    globalMap["__current_component"] = 'tJava_4'
+    # --- tJava tJava_4
+    pass  # Talend placeholder code
+    sj_tFixedFlowInput_1()  # COMPONENT_OK tJava_4 -> tFixedFlowInput_1
+    sj_tJava_5()  # SUBJOB_OK tJava_4 -> tJava_5
+
+def sj_tFixedFlowInput_1():
+    """Talend subjob starting at tFixedFlowInput_1."""
+    globalMap["__current_component"] = 'tFixedFlowInput_1'
+    # --- tFixedFlowInput tFixedFlowInput_1
+    df_row10 = fixed_flow([('pid', 'string'), ('root_pid', 'string'), ('father_pid', 'string'), ('job_name', 'string'), ('sourcesystem', 'string'), ('tablename', 'string'), ('status', 'string'), ('record_count', 'int'), ('record_count_updated', 'int'), ('startdate', 'timestamp'), ('enddate', 'timestamp')], [(pid, rootPid, fatherPid, jobName, context.source_system, context.source_table_name, 'running', None, None, context.starttime, None,)] * int(1))
+    # --- tPostgresqlOutput tDBOutput_1 (ods_data_load_status)
+    _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.ods_data_load_status_table}"
+    _res = write_delta(df_row10.select(F.col("pid").alias("pid"), F.col("root_pid").alias("root_pid"), F.col("father_pid").alias("father_pid"), F.col("job_name").alias("job_name"), F.col("sourcesystem").alias("sourcesystem"), F.col("tablename").alias("tablename"), F.col("status").alias("status"), F.col("record_count").alias("record_count"), F.col("record_count_updated").alias("record_count_updated"), F.col("startdate").alias("startdate"), F.col("enddate").alias("enddate")), _t, 'INSERT', keys=['pid', 'root_pid', 'father_pid'])
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_1_" + _k] = _v
+
+def sj_tJava_5():
+    """Talend subjob starting at tJava_5."""
+    globalMap["__current_component"] = 'tJava_5'
+    # --- tJava tJava_5
+    pass  # Talend placeholder code
+    if True:  # RunIf tJava_5 -> tJava_6
+        sj_tJava_6()
+    sj_tJava_8()  # SUBJOB_OK tJava_5 -> tJava_8
+
+def sj_tJava_6():
+    """Talend subjob starting at tJava_6."""
+    globalMap["__current_component"] = 'tJava_6'
+    # --- tJava tJava_6
+    pass  # Talend placeholder code
+    sj_tDBInput_2()  # COMPONENT_OK tJava_6 -> tDBInput_2
+    sj_tSetGlobalVar_1()  # SUBJOB_OK tJava_6 -> tSetGlobalVar_1
+
+def sj_tSetGlobalVar_1():
+    """Talend subjob starting at tSetGlobalVar_1."""
+    globalMap["__current_component"] = 'tSetGlobalVar_1'
+    # --- tSetGlobalVar tSetGlobalVar_1
+    globalMap['recordCount'] = (globalMap.get('tDBOutput_2_NB_LINE_INSERTED') + globalMap.get('tDBOutput_3_NB_LINE_INSERTED'))
+    globalMap['record_count_updated'] = 0
+
+def sj_tDBInput_2():
+    """Talend subjob starting at tDBInput_2."""
+    globalMap["__current_component"] = 'tDBInput_2'
+    # --- tPostgresqlInput tDBInput_2 (policy_premium)
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    df_row1 = by_position(read_sql(f"""
+SELECT
+  pm.sub_channel_name,
+  ieb.e_branch_code,
+  pp.business_model,
+  CONCAT(
+    DATE_FORMAT(pp.transaction_reporting_date, 'MMM'),
+    DATE_FORMAT(pp.transaction_reporting_date, 'yyyy')
+  ),
+  SUM(pp.net_premium)
+FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_premium AS pp
+LEFT JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_master AS pm
+  ON pp.policy_no = pm.policy_number AND pm.business_model = 'B2C'
+LEFT JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.internal_external_branchemployee AS ieb
+  ON ieb.application_id = pm.application_id
+WHERE
+  pp.business_model = 'B2C'
+  AND pp.transaction_reporting_date >= '{context.startDate}'
+  AND transaction_reporting_date < CURRENT_DATE - 1
+  AND LOWER(pm.channel_name) = 'banca'
+GROUP BY
+  CONCAT(
+    DATE_FORMAT(pp.transaction_reporting_date, 'MMM'),
+    DATE_FORMAT(pp.transaction_reporting_date, 'yyyy')
+  ),
+  pm.sub_channel_name,
+  ieb.e_branch_code,
+  pp.business_model
+"""), ['sub_channel_name', 'e_branch_code', 'business_model', 'transaction_reporting_month', 'net_premium'])
+    df_row1 = talend_schema(df_row1, [('sub_channel_name', 'String'), ('e_branch_code', 'String'), ('business_model', 'String'), ('transaction_reporting_month', 'String'), ('net_premium', 'Double')])
+    # --- tMap tMap_1
+    _m = df_row1.alias('row1')
+    df_out1 = _m.select(
+    F.col("row1.sub_channel_name").alias('sub_channel_name'),
+    F.col("row1.e_branch_code").alias('e_branch_code'),
+    F.col("row1.business_model").alias('business_model'),
+    F.col("row1.transaction_reporting_month").alias('transaction_reporting_month'),
+    F.col("row1.net_premium").alias('net_premium'),
+    getCurrentDate().alias('upd_date'),
+    getCurrentDate().alias('last_updated_date_and_time')
+)
+    # --- tPostgresqlOutput tDBOutput_2 (banca_branch_wise_gwp)
+    _t = f"nivabupa_{env}_dwh_sales_catalog.nivabupa_dwh_sales_raw.{context.target_table_name}"
+    run_sql(f"DELETE FROM {_t}")
+    _res = write_delta(df_out1.select(F.col("sub_channel_name").alias("sub_channel_name"), F.col("e_branch_code").alias("e_branch_code"), F.col("business_model").alias("business_model"), F.col("transaction_reporting_month").alias("transaction_reporting_month"), F.col("net_premium").alias("net_premium"), F.col("upd_date").alias("upd_date"), F.col("last_updated_date_and_time").alias("last_updated_date_and_time")), _t, 'INSERT')
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_2_" + _k] = _v
+    sj_tDBInput_5()  # SUBJOB_OK tDBInput_2 -> tDBInput_5
+
+def sj_tPostjob_1():
+    """Talend subjob starting at tPostjob_1."""
+    globalMap["__current_component"] = 'tPostjob_1'
+    # --- tPostjob tPostjob_1
+    # tPostjob tPostjob_1: nothing to do on Databricks (Delta, no connections)
+    pass
+    sj_tDBClose_1()  # COMPONENT_OK tPostjob_1 -> tDBClose_1
+
+def sj_tJava_8():
+    """Talend subjob starting at tJava_8."""
+    globalMap["__current_component"] = 'tJava_8'
+    # --- tJava tJava_8
+    pass  # Talend placeholder code
+    sj_tFixedFlowInput_2()  # COMPONENT_OK tJava_8 -> tFixedFlowInput_2
+    sj_tJava_9()  # SUBJOB_OK tJava_8 -> tJava_9
+
+def sj_tJava_9():
+    """Talend subjob starting at tJava_9."""
+    globalMap["__current_component"] = 'tJava_9'
+    # --- tJava tJava_9
+    pass  # Talend placeholder code
+    sj_tDBInput_4()  # COMPONENT_OK tJava_9 -> tDBInput_4
+    sj_tJava_10()  # SUBJOB_OK tJava_9 -> tJava_10
+
+def sj_tJava_10():
+    """Talend subjob starting at tJava_10."""
+    globalMap["__current_component"] = 'tJava_10'
+    # --- tJava tJava_10
+    pass  # Talend placeholder code
+    sj_tFixedFlowInput_3()  # COMPONENT_OK tJava_10 -> tFixedFlowInput_3
+    sj_tJava_11()  # SUBJOB_OK tJava_10 -> tJava_11
+
+def sj_tJava_11():
+    """Talend subjob starting at tJava_11."""
+    globalMap["__current_component"] = 'tJava_11'
+    # --- tJava tJava_11
+    print(jstr(jconcat('Finished Job : ', jobName)))
+
+def sj_tLogCatcher_1(_exc):
+    """tLogCatcher: runs when the job fails; Talend-shaped log row."""
+    df_row3 = log_catcher_row(_exc, jobName, pid, rootPid, fatherPid, globalMap.get("__current_component"))
+    # --- tMap tMap_3
+    _m = df_row3.alias('row3')
+    df_copyOfcopyOfout1 = _m.select(
+    F.col("row3.moment").alias('moment'),
+    F.col("row3.pid").alias('pid'),
+    F.col("row3.root_pid").alias('root_pid'),
+    F.col("row3.father_pid").alias('father_pid'),
+    F.col("row3.project").alias('project'),
+    F.col("row3.job").alias('job'),
+    F.col("row3.context").alias('context'),
+    F.col("row3.priority").alias('priority'),
+    F.col("row3.type").alias('type'),
+    F.col("row3.origin").alias('origin'),
+    F.col("row3.message").alias('message'),
+    F.col("row3.code").alias('code')
+)
+    df_out5 = _m.select(
+    F.col("row3.moment").alias('moment'),
+    F.col("row3.job").alias('job_name'),
+    F.col("row3.message").alias('message'),
+    F.col("row3.root_pid").alias('root_pid')
+)
+    df_out = _m.select(
+    F.lit(jobName).alias('job_name'),
+    F.lit(context.target_table_name).alias('table_name'),
+    F.lit('failed').alias('status'),
+    F.lit(context.starttime).alias('created_date'),
+    getCurrentDate().alias('modified_date'),
+    F.lit(rootPid).alias('root_pid'),
+    F.lit(pid).alias('pid'),
+    F.lit(fatherPid).alias('father_pid')
+)
+    df_out_load_status = _m.select(
+    F.lit(pid).alias('pid'),
+    F.lit(rootPid).alias('root_pid'),
+    F.lit(fatherPid).alias('father_pid'),
+    F.lit(context.source_system).alias('sourcesystem'),
+    F.lit(context.target_table_name).alias('tablename'),
+    F.lit('failed').alias('status'),
+    getCurrentDate().alias('enddate')
+)
+    # --- tPostgresqlOutput tDBOutput_4
+    _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.error_logs_table}"
+    _res = write_delta(df_copyOfcopyOfout1.select(F.col("moment").alias("moment"), F.col("pid").alias("pid"), F.col("root_pid").alias("root_pid"), F.col("father_pid").alias("father_pid"), F.col("project").alias("project"), F.col("job").alias("job"), F.col("context").alias("context"), F.col("priority").alias("priority"), F.col("type").alias("type"), F.col("origin").alias("origin"), F.col("message").alias("message"), F.col("code").alias("code")), _t, 'INSERT')
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_4_" + _k] = _v
+    # --- tPostgresqlOutput tDBOutput_5
+    _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.control_table}"
+    _res = write_delta(df_out.select(F.col("job_name").alias("job_name"), F.col("table_name").alias("table_name"), F.col("status").alias("status"), F.col("created_date").alias("created_date"), F.col("modified_date").alias("modified_date"), F.col("root_pid").alias("root_pid"), F.col("pid").alias("pid"), F.col("father_pid").alias("father_pid")), _t, 'INSERT')
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_5_" + _k] = _v
+    # --- tPostgresqlOutput tDBOutput_6
+    _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.ods_data_load_status_table}"
+    _res = write_delta(df_out_load_status.select(F.col("pid").alias("pid"), F.col("root_pid").alias("root_pid"), F.col("father_pid").alias("father_pid"), F.col("sourcesystem").alias("sourcesystem"), F.col("tablename").alias("tablename"), F.col("status").alias("status"), F.col("enddate").alias("enddate")), _t, 'UPDATE', keys=['pid', 'root_pid', 'father_pid'])
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_6_" + _k] = _v
+    # --- tJavaRow tJavaRow_3
+    row3 = single_row(df_row3)  # upstream flow read by the Java code
+    _rows_out = []
+    for _r in df_out5.collect():  # driver loop; flows into tJavaRow are small (watermark, error rows)
+        input_row = out5 = _r.asDict()
+        output_row = {}
+        column1value = row3['message']
+        job_name = row3['job']
+        error_time = row3['moment']
+        root_pid = row3['root_pid']
+        _rows_out.append(tuple(output_row.get(c) for c in []))
+    df_row6 = fixed_flow([], _rows_out)
+    # --- tSendMail tSendMail_2
+    for _r in df_row6.collect():  # Talend sends one mail per incoming row
+        row6 = _r.asDict()
+        tSendMail(to=context.toemail, from_=context.fromemail, subject=jconcat(jconcat(jconcat(context.environment, ' '), 'Talend Job Failed - '), jobName), message=jconcat(jconcat(jconcat(jconcat(jconcat(jconcat(jconcat(jconcat('<html>\r\n<body>\r\n<p> The talend job has been failed. Please find the job details below:</p>\r\n<p>Job Name: ', job_name), '</p>\r\n<p>Execution ID : '), root_pid), '</p>\r\n<p>Time:  '), error_time), '</p>\r\n<p>Error Message: '), column1value), '</p>\r\n</body>\r\n</html>'), smtp_host='mail.nivabupa.com', smtp_port=25, cc=None, bcc=None, text_subtype='html', auth=False, dbutils=dbutils, env=env, die_on_error=True)
+
+def sj_tFixedFlowInput_2():
+    """Talend subjob starting at tFixedFlowInput_2."""
+    globalMap["__current_component"] = 'tFixedFlowInput_2'
+    # --- tFixedFlowInput tFixedFlowInput_2
+    df_row9 = fixed_flow([('pid', 'string'), ('root_pid', 'string'), ('father_pid', 'string'), ('job_name', 'string'), ('sourcesystem', 'string'), ('tablename', 'string'), ('status', 'string'), ('record_count', 'int'), ('record_count_updated', 'int'), ('enddate', 'timestamp')], [(pid, rootPid, fatherPid, jobName, context.source_system, context.target_table_name, 'success', globalMap.get('recordCount'), globalMap.get('tDBOutput_3_NB_LINE_UPDATED'), TalendDate.getCurrentDate(),)] * int(1))
+    # --- tPostgresqlOutput tDBOutput_7 (ods_data_load_status)
+    _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.ods_data_load_status_table}"
+    _res = write_delta(df_row9.select(F.col("pid").alias("pid"), F.col("root_pid").alias("root_pid"), F.col("father_pid").alias("father_pid"), F.col("job_name").alias("job_name"), F.col("sourcesystem").alias("sourcesystem"), F.col("tablename").alias("tablename"), F.col("status").alias("status"), F.col("record_count").alias("record_count"), F.col("record_count_updated").alias("record_count_updated"), F.col("enddate").alias("enddate")), _t, 'INSERT_OR_UPDATE', keys=['pid', 'root_pid', 'father_pid'])
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_7_" + _k] = _v
+
+def sj_tDBInput_4():
+    """Talend subjob starting at tDBInput_4."""
+    globalMap["__current_component"] = 'tDBInput_4'
+    # --- tPostgresqlInput tDBInput_4 (stg_tb_fl)
+    # schema dwh_sales resolved at translation time from context.sourcedbmainschema
+    df_row7 = by_position(read_sql(f"""
+SELECT
+  MAX(upd_date) AS last_load_date
+FROM `nivabupa_{env}_dwh_sales_catalog`.nivabupa_dwh_sales_raw.`{context.target_table_name}`
+"""), ['last_load_date'])
+    df_row7 = talend_schema(df_row7, [('last_load_date', 'Date')])
+    # --- tJavaRow tJavaRow_2
+    _rows_out = []
+    for _r in df_row7.collect():  # driver loop; flows into tJavaRow are small (watermark, error rows)
+        input_row = row7 = _r.asDict()
+        output_row = {}
+        if (input_row['last_load_date'] is not None):
+            context.last_load_date = TalendDate.formatDate('yyyy-MM-dd HH:mm:ss.SSS', input_row['last_load_date'])
+        else:
+            context.last_load_date = '2025-04-01 00:00:00'
+        _rows_out.append(tuple(output_row.get(c) for c in ['last_load_date']))
+
+def sj_tFixedFlowInput_3():
+    """Talend subjob starting at tFixedFlowInput_3."""
+    globalMap["__current_component"] = 'tFixedFlowInput_3'
+    # --- tFixedFlowInput tFixedFlowInput_3
+    df_row5 = fixed_flow([('job_name', 'string'), ('pid', 'string'), ('root_pid', 'string'), ('father_pid', 'string'), ('table_name', 'string'), ('status', 'string'), ('created_date', 'timestamp'), ('modified_date', 'timestamp'), ('last_load_date', 'timestamp')], [(jobName, pid, rootPid, fatherPid, context.target_table_name, 'success', context.starttime, TalendDate.getCurrentDate(), TalendDate.parseDate('yyyy-MM-dd HH:mm:ss', context.last_load_date),)] * int(1))
+    # --- tPostgresqlOutput tDBOutput_8 (control)
+    _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.control_table}"
+    _res = write_delta(df_row5.select(F.col("job_name").alias("job_name"), F.col("pid").alias("pid"), F.col("root_pid").alias("root_pid"), F.col("father_pid").alias("father_pid"), F.col("table_name").alias("table_name"), F.col("status").alias("status"), F.col("created_date").alias("created_date"), F.col("modified_date").alias("modified_date"), F.col("last_load_date").alias("last_load_date")), _t, 'INSERT')
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_8_" + _k] = _v
+
+def sj_tDBClose_1():
+    """Talend subjob starting at tDBClose_1."""
+    globalMap["__current_component"] = 'tDBClose_1'
+    # --- tPostgresqlClose tDBClose_1 (DBClose_postgres_logdb)
+    # tPostgresqlClose tDBClose_1: nothing to do on Databricks (Delta, no connections)
+    pass
+    sj_tDBClose_2()  # SUBJOB_OK tDBClose_1 -> tDBClose_2
+
+def sj_tDBClose_2():
+    """Talend subjob starting at tDBClose_2."""
+    globalMap["__current_component"] = 'tDBClose_2'
+    # --- tPostgresqlClose tDBClose_2 (DBClose_postgres_ods)
+    # tPostgresqlClose tDBClose_2: nothing to do on Databricks (Delta, no connections)
+    pass
+
+def sj_tDBInput_5():
+    """Talend subjob starting at tDBInput_5."""
+    globalMap["__current_component"] = 'tDBInput_5'
+    # --- tPostgresqlInput tDBInput_5 (policy_premium)
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    # schema cur_sales resolved at translation time from context.sourcedbmainschema2
+    df_row4 = by_position(read_sql(f"""
+WITH policy_premium AS (
+  SELECT
+    pp.business_model,
+    CONCAT(
+      DATE_FORMAT(transaction_reporting_date, 'MMM'),
+      DATE_FORMAT(transaction_reporting_date, 'yyyy')
+    ) AS transaction_reporting_month,
+    pp.net_premium,
+    policy_no,
+    pm.sub_channel_name,
+    master_policy_number,
+    certificate_number
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_premium AS pp
+  LEFT JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_master AS pm
+    ON pp.policy_no = pm.policy_number
+  WHERE
+    transaction_reporting_date >= '{context.startDate}'
+    AND transaction_reporting_date < CURRENT_DATE - 1
+    AND pp.business_model IN ('B2O', 'B2B')
+    AND LOWER(pm.channel_name) = 'banca'
+), ApplicationData AS (
+  SELECT
+    application_number,
+    coi_number,
+    master_policynumber
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.application_master_infinity
+  UNION ALL
+  SELECT
+    application_number,
+    coi_number,
+    master_policynumber
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.application_master_cypher
+), EmployeeBranchData AS (
+  SELECT
+    e_branch_code,
+    application_no,
+    certificate_number
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.internal_external_branchemployee_cypher
+  UNION ALL
+  SELECT
+    branch_code,
+    application_no,
+    certificate_number
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.internal_external_branchemployee_infinity
+)
+SELECT
+  pp.sub_channel_name,
+  ieb.e_branch_code,
+  pp.business_model,
+  transaction_reporting_month,
+  pp.net_premium
+FROM policy_premium AS pp
+LEFT JOIN ApplicationData AS am
+  ON pp.master_policy_number = am.master_policynumber
+  AND pp.certificate_number = am.coi_number
+LEFT JOIN EmployeeBranchData AS ieb
+  ON am.application_number = ieb.application_no
+  AND ieb.certificate_number = am.coi_number
+"""), ['sub_channel_name', 'e_branch_code', 'business_model', 'transaction_reporting_month', 'net_premium'])
+    df_row4 = talend_schema(df_row4, [('sub_channel_name', 'String'), ('e_branch_code', 'String'), ('business_model', 'String'), ('transaction_reporting_month', 'String'), ('net_premium', 'Double')])
+    # --- tMap tMap_4
+    _m = df_row4.alias('row4')
+    df_out2 = _m.select(
+    F.col("row4.sub_channel_name").alias('sub_channel_name'),
+    F.col("row4.e_branch_code").alias('e_branch_code'),
+    F.col("row4.business_model").alias('business_model'),
+    F.col("row4.transaction_reporting_month").alias('transaction_reporting_month'),
+    F.col("row4.net_premium").alias('net_premium'),
+    getCurrentDate().alias('upd_date')
+)
+    # --- tPostgresqlOutput tDBOutput_9 (banca_branch_wise_gwp_tmp)
+    _t = f"nivabupa_{env}_dwh_sales_catalog.nivabupa_dwh_sales_raw.banca_branch_wise_gwp_uno_tmp"
+    run_sql(f"DELETE FROM {_t}")
+    _res = write_delta(df_out2.select(F.col("sub_channel_name").alias("sub_channel_name"), F.col("e_branch_code").alias("e_branch_code"), F.col("business_model").alias("business_model"), F.col("transaction_reporting_month").alias("transaction_reporting_month"), F.col("net_premium").alias("net_premium"), F.col("upd_date").alias("upd_date")), _t, 'INSERT')
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_9_" + _k] = _v
+    sj_tDBInput_3()  # SUBJOB_OK tDBInput_5 -> tDBInput_3
+
+def sj_tDBInput_3():
+    """Talend subjob starting at tDBInput_3."""
+    globalMap["__current_component"] = 'tDBInput_3'
+    # --- tPostgresqlInput tDBInput_3 (banca_branch_wise_gwp_tmp)
+    # schema dwh_sales resolved at translation time from context.sourcedbmainschema
+    df_row2 = by_position(read_sql(f"""
+SELECT
+  sub_channel_name,
+  e_branch_code,
+  business_model,
+  transaction_reporting_month,
+  SUM(net_premium) AS net_premium
+FROM `nivabupa_{env}_dwh_sales_catalog`.nivabupa_dwh_sales_raw.banca_branch_wise_gwp_uno_tmp
+GROUP BY
+  transaction_reporting_month,
+  sub_channel_name,
+  e_branch_code,
+  business_model
+"""), ['sub_channel_name', 'e_branch_code', 'business_model', 'transaction_reporting_month', 'net_premium'])
+    df_row2 = talend_schema(df_row2, [('sub_channel_name', 'String'), ('e_branch_code', 'String'), ('business_model', 'String'), ('transaction_reporting_month', 'String'), ('net_premium', 'Double')])
+    # --- tMap tMap_2
+    _m = df_row2.alias('row2')
+    df_out3 = _m.select(
+    F.col("row2.sub_channel_name").alias('sub_channel_name'),
+    F.col("row2.e_branch_code").alias('e_branch_code'),
+    F.col("row2.business_model").alias('business_model'),
+    F.col("row2.transaction_reporting_month").alias('transaction_reporting_month'),
+    F.col("row2.net_premium").alias('net_premium'),
+    getCurrentDate().alias('upd_date'),
+    getCurrentDate().alias('last_updated_date_and_time')
+)
+    # --- tPostgresqlOutput tDBOutput_3 (banca_branch_wise_gwp)
+    _t = f"nivabupa_{env}_dwh_sales_catalog.nivabupa_dwh_sales_raw.{context.target_table_name}"
+    _res = write_delta(df_out3.select(F.col("sub_channel_name").alias("sub_channel_name"), F.col("e_branch_code").alias("e_branch_code"), F.col("business_model").alias("business_model"), F.col("transaction_reporting_month").alias("transaction_reporting_month"), F.col("net_premium").alias("net_premium"), F.col("upd_date").alias("upd_date"), F.col("last_updated_date_and_time").alias("last_updated_date_and_time")), _t, 'INSERT')
+    for _k, _v in _res.items():
+        globalMap["tDBOutput_3_" + _k] = _v
+
+def sj_tDBConnection_1():
+    """Talend subjob starting at tDBConnection_1."""
+    globalMap["__current_component"] = 'tDBConnection_1'
+    try:
+        # --- tPostgresqlConnection tDBConnection_1 (postgre_ods)
+        # tPostgresqlConnection tDBConnection_1: nothing to do on Databricks (Delta, no connections)
+        pass
+    except Exception as _exc:
+        globalMap["__last_error"] = _exc
+        sj_tJava_2()  # COMPONENT_ERROR tDBConnection_1 -> tJava_2
+        raise
+    sj_tDBConnection_2()  # COMPONENT_OK tDBConnection_1 -> tDBConnection_2
+
+def sj_tDBConnection_2():
+    """Talend subjob starting at tDBConnection_2."""
+    globalMap["__current_component"] = 'tDBConnection_2'
+    # --- tPostgresqlConnection tDBConnection_2 (logdb)
+    # tPostgresqlConnection tDBConnection_2: nothing to do on Databricks (Delta, no connections)
+    pass
+
+
+# COMMAND ----------
+
+def main():
+    try:
+        sj_tPrejob_1()
+    except Exception as _exc:
+        sj_tLogCatcher_1(_exc)
+        raise
+    finally:
+        sj_tPostjob_1()
+
+
+run_job(main)

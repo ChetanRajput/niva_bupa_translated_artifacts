@@ -1,0 +1,40 @@
+-- Sample setup for portability_master_ohi (jobs: portability_master_ohi), env = dev.
+-- Generated 2026-12-10 from the side-by-side test data (Talend and the notebook gave identical outputs on it).
+
+INSERT INTO `nivabupa_dev_ohi_policy_catalog`.`nivabupa_ohi_policy_raw`.`OHI_INSURABLE_ENTITIES_BV` (`ID`, `is_deleted`, `etl_update_date`) VALUES
+  ('1', 'N', TIMESTAMP'2026-12-01 11:00:00'),
+  ('2', 'N', TIMESTAMP'2026-12-01 12:00:00'),
+  ('3', 'zz_other_3', TIMESTAMP'2026-12-01 13:00:00');
+
+INSERT INTO `nivabupa_dev_ohi_policy_catalog`.`nivabupa_ohi_policy_raw`.`POL_POLICIES_BV` (`ID`, `is_deleted`, `etl_update_date`, `IND_LAST_APPROVED_VERSION`, `APPLICATION_ID`, `LAST_UPDATED_DATE`, `CREATION_DATE`, `RENEWAL_VERSION`, `VERSION`) VALUES
+  (1, 'N', TIMESTAMP'2026-12-01 11:00:00', 'Y', 'APPLICATION_ID_1', TIMESTAMP'2026-12-01 11:00:00', TIMESTAMP'2026-12-01 11:00:00', '1', 'VERSION_1'),
+  (2, 'N', TIMESTAMP'2026-12-01 12:00:00', 'Y', 'APPLICATION_ID_2', TIMESTAMP'2026-12-01 12:00:00', TIMESTAMP'2026-12-01 12:00:00', '2', 'VERSION_2'),
+  (3, 'zz_other_3', TIMESTAMP'2026-12-01 13:00:00', 'zz_other_3', 'APPLICATION_ID_3', TIMESTAMP'2026-12-01 13:00:00', TIMESTAMP'2026-12-01 13:00:00', '3', 'VERSION_3');
+
+INSERT INTO `nivabupa_dev_ohi_policy_catalog`.`nivabupa_ohi_policy_raw`.`POL_POLICIES_DR_AGENTDETAILS_BV` (`BASE_TABLE_ID`, `is_deleted`, `etl_update_date`, `START_DATE`, `AGENT_CODE`, `AM_RM_CODE`, `AM_RM_NAME`, `TELESALES_CODE`, `TELESALES_NAME`, `END_DATE`, `base_id`) VALUES
+  (1, 'N', TIMESTAMP'2026-12-01 11:00:00', TIMESTAMP'2026-12-01 11:00:00', 'AGENT_CODE_1', 'AM_RM_CODE_1', 'AM_RM_NAME_1', 'TELESALES_CODE_1', 'TELESALES_NAME_1', TIMESTAMP'2026-12-10 11:02:56', 'base_id_1'),
+  (2, 'N', TIMESTAMP'2026-12-01 12:00:00', TIMESTAMP'2026-12-01 12:00:00', 'AGENT_CODE_2', 'AM_RM_CODE_2', 'AM_RM_NAME_2', 'TELESALES_CODE_2', 'TELESALES_NAME_2', TIMESTAMP'2026-12-10 11:02:56', 'base_id_2'),
+  (3, 'zz_other_3', TIMESTAMP'2026-12-01 13:00:00', TIMESTAMP'2026-12-01 13:00:00', 'AGENT_CODE_3', 'AM_RM_CODE_3', 'AM_RM_NAME_3', 'TELESALES_CODE_3', 'TELESALES_NAME_3', TIMESTAMP'2001-01-04 00:00:00', 'base_id_3');
+
+INSERT INTO `nivabupa_dev_ohi_policy_catalog`.`nivabupa_ohi_policy_raw`.`POL_POLICY_ENROLLMENTS_BV` (`ID`, `is_deleted`, `POLI_ID`, `INSE_ID`, `etl_update_date`, `base_id`) VALUES
+  (1, 'N', 1, '1', TIMESTAMP'2026-12-01 11:00:00', 'base_id_1'),
+  (2, 'N', 2, '2', TIMESTAMP'2026-12-01 12:00:00', 'base_id_2'),
+  (3, 'zz_other_3', 3, '3', TIMESTAMP'2026-12-01 13:00:00', 'base_id_3');
+
+INSERT INTO `nivabupa_dev_ohi_policy_catalog`.`nivabupa_ohi_policy_raw`.`POL_POLICY_ENROLLMENTS_DR_OTHERPORTABILITYDETAILS_BV` (`BASE_TABLE_ID`, `is_deleted`, `etl_update_date`, `ID`, `POLICY_HOLDER_PHONE`, `POLICY_HOLDER_EMAIL`, `POLICY_HOLDER_ADDRESS`, `POLICY_HOLDER_DOB`) VALUES
+  (1, 'N', TIMESTAMP'2026-12-01 11:00:00', 'ID_1', 'POLICY_HOLDER_PHONE_1', 'POLICY_HOLDER_EMAIL_1', 'POLICY_HOLDER_ADDRESS_1', TIMESTAMP'2026-12-01 11:00:00'),
+  (2, 'N', TIMESTAMP'2026-12-01 12:00:00', 'ID_2', 'POLICY_HOLDER_PHONE_2', 'POLICY_HOLDER_EMAIL_2', 'POLICY_HOLDER_ADDRESS_2', TIMESTAMP'2026-12-01 12:00:00'),
+  (3, 'zz_other_3', TIMESTAMP'2026-12-01 13:00:00', 'ID_3', 'POLICY_HOLDER_PHONE_3', 'POLICY_HOLDER_EMAIL_3', 'POLICY_HOLDER_ADDRESS_3', TIMESTAMP'2026-12-01 13:00:00');
+
+INSERT INTO `nivabupa_dev_ohi_policy_catalog`.`nivabupa_ohi_policy_raw`.`POL_POLICY_ENROLLMENTS_DR_PORTABILITYPOLICYDETAILS_BV` (`BASE_TABLE_ID`, `is_deleted`, `etl_update_date`, `POLICY_HOLDER_NAME`, `FAMILY_SIZE`, `PREVIOUS_INSURER`, `POLICY_NUMBER`, `ID`, `POLICY_START_DATE`, `POLICY_EXPIRY_DATE`, `PRODUCT_TYPE`, `PORT_TENURE`, `PRODUCT_NAME`, `SUM_INSURED`, `NO_CLAIM_BONUS`, `DERIVED_PORT_TYPE_DESCR`, `DERIVED_PORT_TYPE`) VALUES
+  (1, 'N', TIMESTAMP'2026-12-01 11:00:00', 'POLICY_HOLDER_NAME_1', 100, 'PREVIOUS_INSURER_1', 'POLICY_NUMBER_1', 100, TIMESTAMP'2026-12-01 11:00:00', TIMESTAMP'2026-12-01 11:00:00', 'PRODUCT_TYPE_1', 100, 'PRODUCT_NAME_1', 'SUM_INSURED_1', 'NO_CLAIM_BONUS_1', 'DERIVED_PORT_TYPE_DESCR_1', 'DERIVED_PORT_TYPE_1'),
+  (2, 'N', TIMESTAMP'2026-12-01 12:00:00', 'POLICY_HOLDER_NAME_2', 200, 'PREVIOUS_INSURER_2', 'POLICY_NUMBER_2', 200, TIMESTAMP'2026-12-01 12:00:00', TIMESTAMP'2026-12-01 12:00:00', 'PRODUCT_TYPE_2', 200, 'PRODUCT_NAME_2', 'SUM_INSURED_2', 'NO_CLAIM_BONUS_2', 'DERIVED_PORT_TYPE_DESCR_2', 'DERIVED_PORT_TYPE_2'),
+  (3, 'zz_other_3', TIMESTAMP'2026-12-01 13:00:00', 'POLICY_HOLDER_NAME_3', 300, 'PREVIOUS_INSURER_3', 'POLICY_NUMBER_3', 300, TIMESTAMP'2026-12-01 13:00:00', TIMESTAMP'2026-12-01 13:00:00', 'PRODUCT_TYPE_3', 300, 'PRODUCT_NAME_3', 'SUM_INSURED_3', 'NO_CLAIM_BONUS_3', 'DERIVED_PORT_TYPE_DESCR_3', 'DERIVED_PORT_TYPE_3');
+
+INSERT INTO `nivabupa_dev_audit_catalog`.`nivabupa_audit_curated`.`control_prod` (`job_name`, `pid`, `root_pid`, `father_pid`, `table_name`, `status`, `created_date`, `modified_date`, `last_load_date`) VALUES
+  ('portability_master_ohi', 'pid_1', 'root_pid_1', 'father_pid_1', 'portability_master', 'success', TIMESTAMP'2020-01-01 00:00:00', TIMESTAMP'2020-01-01 00:00:00', TIMESTAMP'2020-01-01 00:00:00');
+
+INSERT INTO `nivabupa_dev_audit_catalog`.`nivabupa_audit_curated`.`ohi_orchestrator` (`last_load_date`, `active_flag`, `t_schema_name`, `t_table_name`) VALUES
+  (TIMESTAMP'2026-12-01 11:00:00', 1, 'OHI_POLICY', 'POL_POLICIES_BV'),
+  (TIMESTAMP'2026-12-01 12:00:00', 1, 'OHI_POLICY', 'POL_POLICY_ENROLLMENTS_BV'),
+  (TIMESTAMP'2026-12-01 13:00:00', 903, 'zz_other_3', 'zz_other_3');
