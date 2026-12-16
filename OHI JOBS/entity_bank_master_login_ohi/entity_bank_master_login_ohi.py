@@ -465,7 +465,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     END AS `DERIVED_APPLICATION_ID`
   FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICIES_BV
   WHERE
-    is_deleted = 'N' AND NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    is_deleted = 'N' AND NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
 ), `POL_POLICIES_BASE` AS (
   SELECT
     `DERIVED_APPLICATION_ID`,
@@ -749,7 +749,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
   GROUP BY
     `DERIVED_APPLICATION_ID`
 )
@@ -775,7 +775,7 @@ WHERE
       base_id
     FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.ohi_entity_bank_master_login_id
   )
-  AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+  AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN (99999999999999)
 """), ['ID', 'cont_no', 'application_id', 'application_number', 'application_form_id', 'create_date', 'upd_date', 'loan_account_no', 'partner_fls_name'])
     df_row11 = talend_schema(df_row11, [('ID', 'BigDecimal'), ('cont_no', 'String'), ('application_id', 'String'), ('application_number', 'String'), ('application_form_id', 'String'), ('create_date', 'Date'), ('upd_date', 'Date'), ('loan_account_no', 'String'), ('partner_fls_name', 'String')])
     # --- tPostgresqlInput tDBInput_7 (POLICYHOLDERS_BV)

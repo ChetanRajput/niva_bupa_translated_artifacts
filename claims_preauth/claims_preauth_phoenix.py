@@ -370,15 +370,19 @@ LEFT JOIN (
 /* WHERE CAST(CP.\"CRT_DATE\" AS DATE)<CAST(NOW() AS DATE) */
 LEFT JOIN (
   SELECT
-    ARRAY_JOIN(
-      TRANSFORM(
-        REVERSE(
-          ARRAY_SORT(COLLECT_LIST(STRUCT(`CRT_DATE` AS k0, CAST(`FREE_FORM_QTN` AS STRING) AS v)))
+    CASE
+      WHEN COUNT(`FREE_FORM_QTN`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          REVERSE(
+            ARRAY_SORT(COLLECT_LIST(STRUCT(`CRT_DATE` AS k0, CAST(`FREE_FORM_QTN` AS STRING) AS v)))
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '//'
-    ) AS free_form_qtn,
+        '//'
+      )
+    END AS free_form_qtn,
     `PREAUTH_EPISODE_ID`
   FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.CA_PREAUTH_PEND_REASON
   GROUP BY
@@ -407,7 +411,7 @@ LEFT JOIN (
     df_row1 = _uniq
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
-    _m = _m.withColumn("__var_rep", _stub("E0487b5950e"))
+    _m = _m.withColumn("__var_rep", F.timestamp_millis(F.greatest(F.when(F.col("row1.REPLICATIONDATETIME").isNotNull(), F.unix_millis(F.col("row1.REPLICATIONDATETIME"))).otherwise(F.lit(0)), F.greatest(F.when(F.col("row1.rep1").isNotNull(), F.unix_millis(F.col("row1.rep1"))).otherwise(F.lit(0)), F.greatest(F.when(F.col("row1.rep2").isNotNull(), F.unix_millis(F.col("row1.rep2"))).otherwise(F.lit(0)), F.greatest(F.when(F.col("row1.rep3").isNotNull(), F.unix_millis(F.col("row1.rep3"))).otherwise(F.lit(0)), F.when(F.col("row1.rep4").isNotNull(), F.unix_millis(F.col("row1.rep4"))).otherwise(F.lit(0))))))))
     df_out1 = _m.select(
     F.col("row1.PROV_CODE").alias('provider_id'),
     F.col("row1.PREAUTH_ID").alias('preauth_id'),
@@ -715,15 +719,19 @@ LEFT JOIN (
 /* WHERE CAST(CP.\"CRT_DATE\" AS DATE)<CAST(NOW() AS DATE) */
 LEFT JOIN (
   SELECT
-    ARRAY_JOIN(
-      TRANSFORM(
-        REVERSE(
-          ARRAY_SORT(COLLECT_LIST(STRUCT(`CRT_DATE` AS k0, CAST(`FREE_FORM_QTN` AS STRING) AS v)))
+    CASE
+      WHEN COUNT(`FREE_FORM_QTN`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          REVERSE(
+            ARRAY_SORT(COLLECT_LIST(STRUCT(`CRT_DATE` AS k0, CAST(`FREE_FORM_QTN` AS STRING) AS v)))
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '//'
-    ) AS free_form_qtn,
+        '//'
+      )
+    END AS free_form_qtn,
     `PREAUTH_EPISODE_ID`
   FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.CA_PREAUTH_PEND_REASON
   GROUP BY
@@ -760,7 +768,7 @@ WHERE
     df_row5 = _uniq
     # --- tMap tMap_3
     _m = df_row5.alias('row5')
-    _m = _m.withColumn("__var_rep", _stub("E0487b5950e"))
+    _m = _m.withColumn("__var_rep", F.timestamp_millis(F.greatest(F.when(F.col("row5.REPLICATIONDATETIME").isNotNull(), F.unix_millis(F.col("row5.REPLICATIONDATETIME"))).otherwise(F.lit(0)), F.greatest(F.when(F.col("row5.rep1").isNotNull(), F.unix_millis(F.col("row5.rep1"))).otherwise(F.lit(0)), F.greatest(F.when(F.col("row5.rep2").isNotNull(), F.unix_millis(F.col("row5.rep2"))).otherwise(F.lit(0)), F.greatest(F.when(F.col("row5.rep3").isNotNull(), F.unix_millis(F.col("row5.rep3"))).otherwise(F.lit(0)), F.when(F.col("row5.rep4").isNotNull(), F.unix_millis(F.col("row5.rep4"))).otherwise(F.lit(0))))))))
     df_copyOfout1 = _m.select(
     F.col("row5.PROV_CODE").alias('provider_id'),
     F.col("row5.PREAUTH_ID").alias('preauth_id'),

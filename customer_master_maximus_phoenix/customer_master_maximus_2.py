@@ -869,7 +869,11 @@ def sj_tDBInput_8():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row15 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -920,7 +924,11 @@ def sj_tDBInput_9():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row14 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

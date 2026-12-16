@@ -534,7 +534,7 @@ LEFT JOIN `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.CA_FAX_REQ_EMAIL
     df_row1 = _uniq
     df_row15 = _dups
     # --- tMap tMap_2
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_preauth_episode_id_flg", F.when(ISNULL(F.col("row1.preauth_episode_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_work_item_id_flg", F.when(ISNULL(F.col("row1.work_item_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_fax_req_id_flg", F.when(ISNULL(F.col("row1.fax_req_id")), F.lit(False)).otherwise(F.lit(True)))
@@ -545,7 +545,7 @@ LEFT JOIN `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.CA_FAX_REQ_EMAIL
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(F.when((F.col("__var_preauth_episode_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_preauth_episode_id_mess"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_work_item_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_work_item_id_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_fax_req_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_fax_req_id_mess"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(F.when((F.col("__var_preauth_episode_id_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_preauth_episode_id_mess")), F.when((F.col("__var_work_item_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_work_item_id_mess")))), F.when((F.col("__var_fax_req_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_fax_req_id_mess")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_main_flow = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.lit('no').alias('deletion_status'),
     getCurrentDate().alias('creation_date_and_time'),
@@ -597,8 +597,8 @@ LEFT JOIN `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.CA_FAX_REQ_EMAIL
     for _k, _v in _res.items():
         globalMap["tDBOutput_10_" + _k] = _v
     # --- tMap tMap_3
-    _m = df_row15.alias('row15')
-    _m = _m.withColumn("__var_rejection_id", sequence_col('s1', (context.max_rejection_id + 1), 1))
+    _m = df_row15.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row15')
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_rejects = _m.select(
     F.lit('duplicates on composite key preauth_episode_id, work_item_id, fax_req_id').alias('rejection_reason'),
     concat_java(concat_java(concat_java(concat_java(F.col("row15.preauth_episode_id"), F.lit(',')), F.col("row15.work_item_id")), F.lit(',')), F.col("row15.fax_req_id")).alias('source_field'),
@@ -656,7 +656,11 @@ def sj_tDBInput_5():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row14 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -776,7 +780,7 @@ WHERE
     df_row11 = _uniq
     df_row18 = _dups
     # --- tMap tMap_5
-    _m = df_row11.alias('row11')
+    _m = df_row11.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row11')
     _lk = df_row4.alias('row4')
     _lk = dedupe_lookup(_lk, ['preauth_episode_id', 'work_item_id', 'fax_req_id', 'source_application'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row11.preauth_episode_id")).eqNullSafe(F.col("row4.preauth_episode_id")) & (F.col("row11.work_item_id")).eqNullSafe(F.col("row4.work_item_id")) & (F.col("row11.fax_req_id")).eqNullSafe(F.col("row4.fax_req_id")) & (F.col("row11.source_application")).eqNullSafe(F.col("row4.source_application")), 'left')
@@ -790,7 +794,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(F.when((F.col("__var_preauth_episode_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_preauth_episode_id_mess"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_work_item_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_work_item_id_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_fax_req_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_fax_req_id_mess"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(F.when((F.col("__var_preauth_episode_id_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_preauth_episode_id_mess")), F.when((F.col("__var_work_item_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_work_item_id_mess")))), F.when((F.col("__var_fax_req_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_fax_req_id_mess")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_update_increment = _m.filter((((((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False))) & F.col("row4.preauth_episode_id").isNotNull()) & F.col("row4.work_item_id").isNotNull()) & F.col("row4.fax_req_id").isNotNull()) & F.col("row4.source_application").isNotNull())).select(
     F.lit('no').alias('deletion_status'),
     getCurrentDate().alias('last_updated_date_and_time'),
@@ -863,8 +867,8 @@ WHERE
     for _k, _v in _res.items():
         globalMap["tDBOutput_12_" + _k] = _v
     # --- tMap tMap_8
-    _m = df_row18.alias('row18')
-    _m = _m.withColumn("__var_rejection_id", sequence_col('s1', (context.max_rejection_id + 1), 1))
+    _m = df_row18.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row18')
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_copyOfrejects = _m.select(
     F.lit('duplicates on composite key preauth_episode_id, work_item_id, fax_req_id').alias('rejection_reason'),
     concat_java(concat_java(concat_java(concat_java(F.col("row18.preauth_episode_id"), F.lit(',')), F.col("row18.work_item_id")), F.lit(',')), F.col("row18.fax_req_id")).alias('source_field'),
@@ -920,7 +924,11 @@ def sj_tDBInput_8():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row13 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

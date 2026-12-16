@@ -48,21 +48,21 @@ CONTEXT_TYPES = {'config_file_path': 'String',
  'delta_table_name': 'String',
  'last_load_date': 'String',
  'configfile_path': 'String'}
-CONTEXT_DEFAULTS = {'config_file_path': None,
+CONTEXT_DEFAULTS = {'config_file_path': '',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'rejected_records_table': 'rejected_records',
  'dayscount': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'enddateload': None,
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'saltkey': None,
- 'startdateload': None,
+ 'saltkey': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -72,17 +72,17 @@ CONTEXT_DEFAULTS = {'config_file_path': None,
  'endtime': None,
  'load_from_date': '1900-01-01 00:00',
  'source_system': 'ODS',
- 'source_system2': None,
- 'source_table_name': None,
+ 'source_system2': '',
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'cur_sales',
  'sourcedbmainschema2': 'cur_operations',
  'sourcedbserver': '172.23.119.186',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'operations_tat',
  'sourcedbmainschema3': 'cur_finance',
  'delta_table_name': 'operations_tat_delta',
- 'last_load_date': None,
+ 'last_load_date': '',
  'configfile_path': '"/home/nivanewbi/context_operations_tat.csv"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
@@ -232,12 +232,40 @@ WITH tat AS (
     raw_max_tat_date,
     raw_min_tat_date,
     CASE
-      WHEN CAST(raw_max_tat_date AS TIMESTAMP) = '00:00:00'
+      WHEN CONCAT(
+        DATE_FORMAT(CAST(raw_max_tat_date AS TIMESTAMP), 'HH:mm:ss'),
+        CASE
+          WHEN PMOD(UNIX_MICROS(CAST(raw_max_tat_date AS TIMESTAMP)), 1000000) = 0
+          THEN ''
+          ELSE CONCAT(
+            '.',
+            TRIM(TRAILING '0' FROM LPAD(
+              CAST(PMOD(UNIX_MICROS(CAST(raw_max_tat_date AS TIMESTAMP)), 1000000) AS STRING),
+              6,
+              '0'
+            ))
+          )
+        END
+      ) = '00:00:00'
       THEN raw_max_tat_date + INTERVAL '13' HOURS
       ELSE raw_max_tat_date
     END AS adjusted_max_tat_date,
     CASE
-      WHEN CAST(raw_min_tat_date AS TIMESTAMP) = '00:00:00'
+      WHEN CONCAT(
+        DATE_FORMAT(CAST(raw_min_tat_date AS TIMESTAMP), 'HH:mm:ss'),
+        CASE
+          WHEN PMOD(UNIX_MICROS(CAST(raw_min_tat_date AS TIMESTAMP)), 1000000) = 0
+          THEN ''
+          ELSE CONCAT(
+            '.',
+            TRIM(TRAILING '0' FROM LPAD(
+              CAST(PMOD(UNIX_MICROS(CAST(raw_min_tat_date AS TIMESTAMP)), 1000000) AS STRING),
+              6,
+              '0'
+            ))
+          )
+        END
+      ) = '00:00:00'
       THEN raw_min_tat_date + INTERVAL '13' HOURS
       ELSE raw_min_tat_date
     END AS adjusted_min_tat_date
@@ -252,28 +280,50 @@ SELECT
   fa.adjusted_min_tat_date,
   ROUND(
     CASE
-      WHEN EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) < 0
-      THEN EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - am.create_datetime_src) / 60
-      ELSE EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) / 60
+      WHEN (
+        UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+      ) / 1000000 < 0
+      THEN (
+        UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(am.create_datetime_src AS TIMESTAMP))
+      ) / 1000000 / 60
+      ELSE (
+        UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+      ) / 1000000 / 60
     END,
     2
   ) AS tat_in_mins,
   ROUND(
     CASE
-      WHEN EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) < 0
-      THEN EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - am.create_datetime_src) / 86400
-      ELSE EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) / 86400
+      WHEN (
+        UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+      ) / 1000000 < 0
+      THEN (
+        UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(am.create_datetime_src AS TIMESTAMP))
+      ) / 1000000 / 86400
+      ELSE (
+        UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+      ) / 1000000 / 86400
     END,
     2
   ) AS tat_in_days,
   CASE
-    WHEN EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) / 60 <= 1440
+    WHEN (
+      UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+    ) / 1000000 / 60 <= 1440
     THEN '1 day'
-    WHEN EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) / 60 > 1440
-    AND EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) / 60 <= 7200
+    WHEN (
+      UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+    ) / 1000000 / 60 > 1440
+    AND (
+      UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+    ) / 1000000 / 60 <= 7200
     THEN '2-5 days'
-    WHEN EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) / 60 > 7200
-    AND EXTRACT(EPOCH FROM fa.adjusted_max_tat_date - fa.adjusted_min_tat_date) / 60 <= 14400
+    WHEN (
+      UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+    ) / 1000000 / 60 > 7200
+    AND (
+      UNIX_MICROS(CAST(fa.adjusted_max_tat_date AS TIMESTAMP)) - UNIX_MICROS(CAST(fa.adjusted_min_tat_date AS TIMESTAMP))
+    ) / 1000000 / 60 <= 14400
     THEN '6-10 days'
     ELSE 'Greater than 10 days'
   END AS tat_bucket,

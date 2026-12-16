@@ -44,30 +44,30 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'config_file_path': 'String',
  'environment': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'dbclass': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'enddateload': None,
+ 'dbclass': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'saltkey': None,
- 'startdateload': None,
+ 'saltkey': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_ohi',
  'toemail': None,
- 'last_load_date': None,
- 'load_from_date': None,
+ 'last_load_date': '',
+ 'load_from_date': '',
  'source_system': 'OHI_POLICY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'OHI_POLICY',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'ohi_policy_report',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
@@ -365,7 +365,7 @@ WITH `PREMIUM_TRANSACTION` AS (
     SUM(CASE WHEN `INSURABLE_ENTITY_CODE` IS NOT NULL THEN `AMOUNT` ELSE 0 END) AS `SUM_of_GROSSPREMIUMAMOUNT_WITHOUT_CN_DN`
   FROM `nivabupa_{env}_ohi_catalog`.nivabupa_ohi_curated.ohi_policy_premium_transaction
   WHERE
-    `GENERAL_LEDGER_ACCOUNT` IN ('90191080', '61011010')
+    `GENERAL_LEDGER_ACCOUNT` IN (90191080, 61011010)
     AND /* AND \"INSURABLE_ENTITY_CODE\" IS NOT NULL */ `FIN_MESSAGE_HANDLED_DATETIME` IS NOT NULL
     AND `FIN_MESSAGE_HANDLED_DATETIME` < CURRENT_DATE
   GROUP BY
@@ -423,10 +423,23 @@ SELECT
     THEN DATE_FORMAT(pm.`Policy_START_DATE`, 'yy') || '-' || DATE_FORMAT(pm.`Policy_START_DATE` + INTERVAL '1' YEAR, 'yy')
     ELSE DATE_FORMAT(pm.`Policy_START_DATE` - INTERVAL '1' YEAR, 'yy') || '-' || DATE_FORMAT(pm.`Policy_START_DATE`, 'yy')
   END AS `UW_YEAR_p`,
-  CAST(EXTRACT(YEAR FROM AGE(
-    CAST(pm.`Policy_START_DATE` AS DATE),
-    LEAST(CAST(pm.`DOB` AS DATE), CAST(pm.`Policy_START_DATE` AS DATE))
-  )) AS INT) AS `AGE_ON_PI`,
+  CAST((
+    CASE
+      WHEN CAST(pm.`Policy_START_DATE` AS DATE) >= LEAST(CAST(pm.`DOB` AS DATE), CAST(pm.`Policy_START_DATE` AS DATE))
+      THEN YEAR(CAST(pm.`Policy_START_DATE` AS DATE)) - YEAR(LEAST(CAST(pm.`DOB` AS DATE), CAST(pm.`Policy_START_DATE` AS DATE))) - CASE
+        WHEN DATE_FORMAT(CAST(pm.`Policy_START_DATE` AS DATE), 'MMddHHmmss') < DATE_FORMAT(LEAST(CAST(pm.`DOB` AS DATE), CAST(pm.`Policy_START_DATE` AS DATE)), 'MMddHHmmss')
+        THEN 1
+        ELSE 0
+      END
+      ELSE -(
+        YEAR(LEAST(CAST(pm.`DOB` AS DATE), CAST(pm.`Policy_START_DATE` AS DATE))) - YEAR(CAST(pm.`Policy_START_DATE` AS DATE)) - CASE
+          WHEN DATE_FORMAT(LEAST(CAST(pm.`DOB` AS DATE), CAST(pm.`Policy_START_DATE` AS DATE)), 'MMddHHmmss') < DATE_FORMAT(CAST(pm.`Policy_START_DATE` AS DATE), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+      )
+    END
+  ) AS INT) AS `AGE_ON_PI`,
   ld.`SOURCE_DESCR`,
   ld.`AGENT_CODE`,
   ld.`Agent_NAME`,
@@ -480,7 +493,7 @@ SELECT
   SUM(`AMOUNT`) AS `SUM_of_GROSSPREMIUMAMOUNT`
 FROM `nivabupa_{env}_ohi_catalog`.nivabupa_ohi_curated.ohi_policy_premium_transaction
 WHERE
-  `GENERAL_LEDGER_ACCOUNT` IN ('90191080', '61011010')
+  `GENERAL_LEDGER_ACCOUNT` IN (90191080, 61011010)
   AND `INSURABLE_ENTITY_CODE` IS NULL
 /* AND \"POLICY_NUMBER\"='60000364202500' */
 GROUP BY
@@ -523,9 +536,8 @@ FROM `nivabupa_{env}_ohi_catalog`.nivabupa_ohi_curated.ohi_policy_score_grid
     _lk = dedupe_lookup(_lk, ['city'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row1.CITY")).eqNullSafe(F.col("row8.city")), 'left')
     _lk = df_row5.alias('row5')
-    _lk = _lk.filter(_stub("E327cc48df4"))
     _lk = dedupe_lookup(_lk, ['POLICY_NUMBER'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (F.col("row1.POLICYNO")).eqNullSafe(F.col("row5.POLICY_NUMBER")), 'left')
+    _m = _m.join(_lk, (F.col("row1.POLICYNO")).eqNullSafe(F.col("row5.POLICY_NUMBER")) & F.coalesce((F.col("row1.RN") == F.lit(1)), F.lit(False)), 'left')
     _m = _m.withColumn("__var_SI", F.when((F.col("row1.PLAN_LIMIT").isNotNull() & (jcompare_col(F.col("row1.PLAN_LIMIT"), F.lit(Decimal(str('500000')))) == F.lit(0))), F.lit('5L')).otherwise(F.when((F.col("row1.PLAN_LIMIT").isNotNull() & (jcompare_col(F.col("row1.PLAN_LIMIT"), F.lit(Decimal(str('1000000')))) == F.lit(0))), F.lit('10L')).otherwise(F.when((F.col("row1.PLAN_LIMIT").isNotNull() & (jcompare_col(F.col("row1.PLAN_LIMIT"), F.lit(Decimal(str('999999999')))) == F.lit(0))), F.lit('ULT')).otherwise(F.lit(None)))))
     _m = _m.withColumn("__var_AGE_BAND", F.when(F.col("row1.AGE_ON_PI").isNull(), F.lit(None)).otherwise(F.when(((F.col("row1.AGE_ON_PI") >= F.lit(0)) & (F.col("row1.AGE_ON_PI") <= F.lit(2))), F.lit('0-2 yrs')).otherwise(F.when(((F.col("row1.AGE_ON_PI") >= F.lit(3)) & (F.col("row1.AGE_ON_PI") <= F.lit(17))), F.lit('3-17 yrs')).otherwise(F.when(((F.col("row1.AGE_ON_PI") >= F.lit(18)) & (F.col("row1.AGE_ON_PI") <= F.lit(25))), F.lit('18-25 yrs')).otherwise(F.when(((F.col("row1.AGE_ON_PI") >= F.lit(26)) & (F.col("row1.AGE_ON_PI") <= F.lit(35))), F.lit('26-35 yrs')).otherwise(F.when(((F.col("row1.AGE_ON_PI") >= F.lit(36)) & (F.col("row1.AGE_ON_PI") <= F.lit(45))), F.lit('36-45 yrs')).otherwise(F.when(((F.col("row1.AGE_ON_PI") >= F.lit(46)) & (F.col("row1.AGE_ON_PI") <= F.lit(60))), F.lit('46-60 yrs')).otherwise(F.when(((F.col("row1.AGE_ON_PI") >= F.lit(61)) & (F.col("row1.AGE_ON_PI") <= F.lit(70))), F.lit('61-70 yrs')).otherwise(F.when((F.col("row1.AGE_ON_PI") > F.lit(70)), F.lit('Above 70 yrs')).otherwise(F.lit('Unknown')))))))))))
     _m = _m.withColumn("__var_score_channel", F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('ADVISOR'), F.lit(False)) | F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('AGENCY'), F.lit(False))), F.lit('Agency')).otherwise(F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('BANCA'), F.lit(False)) & F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('IDFC'), F.lit(False))), F.lit('Other Banca')).otherwise(F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('NBFC'), F.lit(False)) & F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('BAJAJ'), F.lit(False))), F.lit('Other Banca')).otherwise(F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('BANCA'), F.lit(False)) & F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('SHIVALIK BANK'), F.lit(False))), F.lit('Other Banca')).otherwise(F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('DIGITAL PARTNERSHIPS'), F.lit(False)) & F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('WEB AGGREGATOR(POLICY BAAZAR)'), F.lit(False))), F.lit('Digital Partnership')).otherwise(F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('BANCA'), F.lit(False)) & F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('DB'), F.lit(False))), F.lit('Other Banca')).otherwise(F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('BANCA'), F.lit(False)) & F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('HDFC'), F.lit(False))), F.lit('HDFC')).otherwise(F.when((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('BANCA'), F.lit(False)) & F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('AXIS'), F.lit(False))), F.lit('Axis')).otherwise(F.when(((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('BANCA'), F.lit(False)) & (~F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('AXIS'), F.lit(False)))) & (~F.coalesce(F.when(F.col("row1.sub_channel_name").isNotNull(), F.upper(TRIM(F.col("row1.sub_channel_name")))).otherwise(F.lit('')) == F.lit('HDFC'), F.lit(False)))), F.lit('Other Banca')).otherwise(F.when(F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('NBFC'), F.lit(False)), F.lit('Other Banca')).otherwise(F.when(F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('DIGITAL PARTNERSHIPS'), F.lit(False)), F.lit('Digital Partnership')).otherwise(F.when(((F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('TELESALES'), F.lit(False)) | F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('ONLINE'), F.lit(False))) | F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('DST'), F.lit(False))), F.lit('SBU')).otherwise(F.when(F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('TPD'), F.lit(False)), F.lit('TPD')).otherwise(F.when(F.coalesce(F.when(F.col("row1.channel_name").isNotNull(), F.upper(TRIM(F.col("row1.channel_name")))).otherwise(F.lit('')) == F.lit('WEB AGGREGATOR'), F.lit(False)), F.lit('Digital Partnership')).otherwise(F.lit(None))))))))))))))))
@@ -580,7 +592,7 @@ FROM `nivabupa_{env}_ohi_catalog`.nivabupa_ohi_curated.ohi_policy_score_grid
     _m = df_out1.alias('out1')
     _lk = df_row11.alias('row11')
     _lk = dedupe_lookup(_lk, ['key'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (concat_java(concat_java(concat_java(F.when(F.col("out1.score_channel").isNotNull(), F.upper(TRIM(F.col("out1.score_channel")))).otherwise(F.lit('')), F.when(F.col("out1.zone").isNotNull(), F.col("out1.zone").cast("string")).otherwise(F.lit(''))), F.when(F.col("out1.SI").isNotNull(), F.upper(TRIM(F.col("out1.SI")))).otherwise(F.lit(''))), F.when(F.col("out1.PLAN_SGP2").isNotNull(), F.upper(TRIM(F.col("out1.PLAN_SGP2")))).otherwise(F.lit('')))).eqNullSafe(F.col("row11.key")), 'left')
+    _m = _m.join(_lk, (concat_java(concat_java(concat_java(F.when(F.col("out1.score_channel").isNotNull(), F.upper(TRIM(F.col("out1.score_channel")))).otherwise(F.lit('')), F.when(F.col("out1.zone").isNotNull(), F.coalesce(F.col("out1.zone").cast("string"), F.lit("null"))).otherwise(F.lit(''))), F.when(F.col("out1.SI").isNotNull(), F.upper(TRIM(F.col("out1.SI")))).otherwise(F.lit(''))), F.when(F.col("out1.PLAN_SGP2").isNotNull(), F.upper(TRIM(F.col("out1.PLAN_SGP2")))).otherwise(F.lit('')))).eqNullSafe(F.col("row11.key")), 'left')
     _lk = df_row7.alias('row7')
     _lk = dedupe_lookup(_lk, ['policy_number'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("out1.POLICYNO")).eqNullSafe(F.col("row7.policy_number")), 'left')
@@ -724,8 +736,312 @@ def sj_tDBRow_3():
     """Talend subjob starting at tDBRow_3."""
     globalMap["__current_component"] = 'tDBRow_3'
     # --- tPostgresqlRow tDBRow_3
-    # @@STUB:Sb0eb59f370@@ sql: expected one statement, got 2
-    raise NotImplementedError("Sb0eb59f370: tPostgresqlRow tDBRow_3, see todo.json")
+    # 2 statements, run in order
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_ohi_catalog`.nivabupa_ohi_curated.ohi_policy_report
+""")
+    run_sql(f"""
+WITH keys AS (
+  SELECT
+    policy_number AS policy_no,
+    member_no
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_member_master
+  WHERE
+    source_application = 'OHI'
+), pa_prem AS (
+  SELECT
+    mbp.policy_number,
+    mbp.member_no,
+    SUM(mbp.benefit_premium) AS sum_pa
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.member_benefit_premium AS mbp
+  JOIN keys AS k
+    ON mbp.policy_number = k.policy_no AND mbp.member_no = k.member_no
+  WHERE
+    mbp.benefit_name = 'Personal Accident'
+  GROUP BY
+    mbp.policy_number,
+    mbp.member_no
+), pa_lim AS (
+  SELECT
+    mbl.policy_number,
+    mbl.member_no,
+    MAX(CAST(NULLIF(TRIM(mbl.benefit_limit), '') AS DECIMAL)) AS pa_benefit_limit
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.member_benefit_limit AS mbl
+  JOIN keys AS k
+    ON mbl.policy_number = k.policy_no AND mbl.member_no = k.member_no
+  WHERE
+    mbl.benefit_name = 'Personal Accident'
+  GROUP BY
+    mbl.policy_number,
+    mbl.member_no
+)
+INSERT INTO `nivabupa_{env}_ohi_catalog`.nivabupa_ohi_curated.ohi_policy_report
+SELECT
+  pmm.policy_number AS `POLICYNO`,
+  pmm.member_no AS `MEMBERSHIPNO`,
+  CASE bill_cycle
+    WHEN '1'
+    THEN 'Yearly'
+    WHEN '2'
+    THEN '2Yrs'
+    WHEN '3'
+    THEN '3Yrs'
+    WHEN '4'
+    THEN '4Yrs'
+    WHEN '5'
+    THEN '5Yrs'
+    ELSE bill_cycle
+  END AS `BILLCYCLE`,
+  pm.policy_start_date AS p_st_date,
+  CASE
+    WHEN UPPER(pm.policy_status) = 'CANCELLED'
+    THEN pm.policy_cancellation_effective_date
+    ELSE policy_end_date
+  END AS p_end_date,
+  pm.policy_start_date AS `RCD`,
+  COALESCE(pmm.member_end_date, policy_end_date) AS m_end_date_adj,
+  c.product_name_desc AS `PRODUCT`,
+  c.name_of_the_product AS `PLAN_SGP`,
+  CASE
+    WHEN EXTRACT(MONTH FROM pm.policy_start_date) > 3
+    THEN DATE_FORMAT(pm.policy_start_date, 'yy') || '-' || DATE_FORMAT(pm.policy_start_date + INTERVAL '1' YEAR, 'yy')
+    ELSE DATE_FORMAT(pm.policy_start_date - INTERVAL '1' YEAR, 'yy') || '-' || DATE_FORMAT(pm.policy_start_date, 'yy')
+  END AS `UW_YEAR_rcd`,
+  DATE_FORMAT(pm.policy_start_date, 'MM') AS `UW_MONTH`,
+  CASE
+    WHEN EXTRACT(MONTH FROM pm.policy_start_date) > 3
+    THEN DATE_FORMAT(pm.policy_start_date, 'yy') || '-' || DATE_FORMAT(pm.policy_start_date + INTERVAL '1' YEAR, 'yy')
+    ELSE DATE_FORMAT(pm.policy_start_date - INTERVAL '1' YEAR, 'yy') || '-' || DATE_FORMAT(pm.policy_start_date, 'yy')
+  END AS `UW_YEAR_p`,
+  CAST((
+    CASE
+      WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+      THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+        WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+        THEN 1
+        ELSE 0
+      END
+      ELSE -(
+        YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+          WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+      )
+    END
+  ) AS INT) AS `AGE_ON_PI`,
+  CASE
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) IS NULL
+    THEN NULL
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) <= 2
+    THEN '0-2 yrs'
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) <= 17
+    THEN '3-17 yrs'
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) <= 25
+    THEN '18-25 yrs'
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) <= 35
+    THEN '26-35 yrs'
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) <= 45
+    THEN '36-45 yrs'
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) <= 60
+    THEN '46-60 yrs'
+    WHEN CAST((
+      CASE
+        WHEN pm.policy_start_date >= LEAST(dob, pm.policy_start_date)
+        THEN YEAR(pm.policy_start_date) - YEAR(LEAST(dob, pm.policy_start_date)) - CASE
+          WHEN DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss') < DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(LEAST(dob, pm.policy_start_date)) - YEAR(pm.policy_start_date) - CASE
+            WHEN DATE_FORMAT(LEAST(dob, pm.policy_start_date), 'MMddHHmmss') < DATE_FORMAT(pm.policy_start_date, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) <= 70
+    THEN '61-70 yrs'
+    ELSE 'Above 70 yrs'
+  END AS `AGE_BAND`,
+  CAST(NULL AS STRING) AS `SOURCE_DESCR`,
+  agent_code AS `AGENT_CODE`,
+  CAST(NULL AS STRING) AS `Agent_NAME`,
+  payment_frequency AS `POLICY_FREQUENCY_DESCR`,
+  port_flag AS port_flag,
+  branch_location AS `CITY`,
+  pm.si_type AS `Family_Type`,
+  lob AS `LOB_INT`,
+  channel_name AS channel,
+  sub_channel_name AS sub_channel,
+  emp_code AS `Sales_person`,
+  CAST(NULL AS STRING) AS `Sales_person_name`,
+  plan_limit AS `PLAN_LIMIT`,
+  dob AS `DATEOFBIRTH`,
+  COALESCE(a.net_premium, 0) AS `SUM_of_GROSSPREMIUMAMOUNT`,
+  COALESCE(pp.sum_pa, 0) AS `SUM_of_PA_PREMIUM`,
+  CAST(NULL AS DECIMAL) AS `CN_DN_PREMIUM`,
+  COALESCE(pl.pa_benefit_limit, 0) AS `PA_BENEFIT_LIMIT`,
+  ROUND(
+    CAST(GREATEST(
+      0,
+      (
+        (
+          pl.pa_benefit_limit * 0.96
+        ) - 5000000
+      ) / NULLIF(pl.pa_benefit_limit, 0)
+    ) AS DECIMAL),
+    2
+  ) AS `FACTOR`,
+  CAST(pm.cont_no AS DECIMAL) AS `CONTRACTNO`,
+  c.adultcovered || 'A' || CASE WHEN c.childcovered > 0 THEN c.childcovered || 'C' ELSE '' END AS `FAMILY_COMINATION`,
+  CASE WHEN pl.pa_benefit_limit > 0 THEN 'Y' ELSE 'N' END AS `PA_OPTED_FLAG`,
+  CAST(NULL AS INT) AS `POLICY_SCORE`,
+  roomcategory AS `BED_TYPE`,
+  pmm.member_start_date AS m_st_date,
+  pmm.member_end_date AS m_end_date,
+  COALESCE(a.net_premium, 0) AS `SUM_of_GROSSPREMIUMAMOUNT_WITHOUT_CN_DN`,
+  pm.sourcing_segment_name AS segment,
+  pm.sourcing_sub_segment_name AS sub_segment,
+  CAST(CURRENT_DATE AS TIMESTAMP) AS `LAST_UPDATED_DATE_AND_TIME`
+FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_member_master AS pmm
+LEFT JOIN (
+  SELECT
+    policy_no,
+    member_no,
+    SUM(net_premium) AS net_premium
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_member_premium
+  WHERE
+    source_application = 'OHI' AND transaction_date < CURRENT_DATE
+  GROUP BY
+    policy_no,
+    member_no
+) AS a
+  ON a.policy_no = pmm.policy_number AND a.member_no = pmm.member_no
+LEFT JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_master AS pm
+  ON pm.policy_number = pmm.policy_number
+LEFT JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_product AS c
+  ON c.policy_number = pmm.policy_number
+LEFT JOIN pa_prem AS pp
+  ON pp.policy_number = pmm.policy_number AND pp.member_no = pmm.member_no
+LEFT JOIN pa_lim AS pl
+  ON pl.policy_number = pmm.policy_number AND pl.member_no = pmm.member_no
+WHERE
+  pmm.source_application = 'OHI' AND pmm.create_date_src < CURRENT_DATE
+""")
     sj_tDBInput_2()  # COMPONENT_OK tDBRow_3 -> tDBInput_2
 
 

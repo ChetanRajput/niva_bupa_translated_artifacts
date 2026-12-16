@@ -44,20 +44,20 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'incremental_end_datetime': 'String',
  'hist_table_name': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'load_from_date': '01-01-1900 00:00',
  'source_system': 'WDMS',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'WDMS',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'portability_member',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -66,13 +66,13 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'config_file_path': '"/home/nivanewbi/context_portability_member.csv"',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'hist_table_name': 'portability_member_hist'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
@@ -422,12 +422,12 @@ FROM `nivabupa_{env}_wdms_catalog`.nivabupa_wdms_raw.W_NB_Portability_Insured_De
     df_row1 = talend_schema(df_row1, [('W_NB_AppID', 'String'), ('W_NB_WIName', 'String'), ('W_NB_FirstName', 'String'), ('W_NB_MiddleName', 'String'), ('W_NB_LastName', 'String'), ('W_NB_Gender', 'String'), ('W_NB_DOB_PI_DATE', 'Date'), ('W_NB_No_yr_coverage', 'Integer'), ('W_NB_Sum_insured1', 'String'), ('W_NB_Portability_Insured_Id', 'Integer'), ('W_NB_Portability_Id', 'Integer'), ('W_NB_chk_ported', 'String'), ('W_NB_Create_DATETIME', 'Date'), ('W_NB_Update_DATETIME', 'Date'), ('REPLICATIONDATETIME', 'Date')])
     df_row1 = java_trim(df_row1, ['W_NB_AppID', 'W_NB_WIName', 'W_NB_FirstName', 'W_NB_MiddleName', 'W_NB_LastName', 'W_NB_Gender', 'W_NB_Sum_insured1', 'W_NB_chk_ported'])  # Talend trims these on read
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_winame_flg", F.when(ISNULL(F.col("row1.W_NB_WIName")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_firstname_flg", F.when(ISNULL(F.col("row1.W_NB_FirstName")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_portability_insuredid_flg", F.when(ISNULL(F.col("row1.W_NB_Portability_Insured_Id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_portability_id_flg", F.when(ISNULL(F.col("row1.W_NB_Portability_Id")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_dob_flg", isDate(F.col("row1.W_NB_DOB_PI_DATE").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_dob_flg", isDate(F.coalesce(F.date_format(F.col("row1.W_NB_DOB_PI_DATE"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_winame_msg", F.when((F.col("__var_winame_flg") == F.lit(False)), F.lit('W_NB_WIName')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_firstname_msg", F.when((F.col("__var_firstname_flg") == F.lit(False)), F.lit('W_NB_FirstName')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_portability_insuredid_msg", F.when((F.col("__var_portability_insuredid_flg") == F.lit(False)), F.lit('W_NB_Portability_Insured_Id')).otherwise(F.lit('')))
@@ -437,7 +437,7 @@ FROM `nivabupa_{env}_wdms_catalog`.nivabupa_wdms_raw.W_NB_Portability_Insured_De
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_dob_msg"), F.lit(' invalid format')), F.lit(' ; '))), F.when((F.col("__var_firstname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_firstname_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_portability_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_portability_id_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_portability_insuredid_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_portability_insuredid_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_winame_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_winame_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & F.col("__var_rejection_reason").contains(F.lit('invalid format'))), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_dob_msg"))), F.when((F.col("__var_firstname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_firstname_msg")))), F.when((F.col("__var_portability_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_portability_id_msg")))), F.when((F.col("__var_portability_insuredid_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_portability_insuredid_msg")))), F.when((F.col("__var_winame_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_winame_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out1_validate_records = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("row1.W_NB_AppID").alias('application_id'),
     F.col("row1.W_NB_WIName").alias('application_form_id'),
@@ -618,12 +618,12 @@ WHERE
     df_row11 = talend_schema(df_row11, [('W_NB_AppID', 'String'), ('W_NB_WIName', 'String'), ('W_NB_FirstName', 'String'), ('W_NB_MiddleName', 'String'), ('W_NB_LastName', 'String'), ('W_NB_Gender', 'String'), ('W_NB_DOB_PI_DATE', 'Date'), ('W_NB_No_yr_coverage', 'Integer'), ('W_NB_Sum_insured1', 'String'), ('W_NB_Portability_Insured_Id', 'Integer'), ('W_NB_Portability_Id', 'Integer'), ('W_NB_chk_ported', 'String'), ('W_NB_Create_DATETIME', 'Date'), ('W_NB_Update_DATETIME', 'Date'), ('REPLICATIONDATETIME', 'Date')])
     df_row11 = java_trim(df_row11, ['W_NB_AppID', 'W_NB_WIName', 'W_NB_FirstName', 'W_NB_MiddleName', 'W_NB_LastName', 'W_NB_Gender', 'W_NB_Sum_insured1', 'W_NB_chk_ported'])  # Talend trims these on read
     # --- tMap tMap_5
-    _m = df_row11.alias('row11')
+    _m = df_row11.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row11')
     _m = _m.withColumn("__var_winame_flg", F.when(ISNULL(F.col("row11.W_NB_WIName")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_firstname_flg", F.when(ISNULL(F.col("row11.W_NB_FirstName")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_portability_insuredid_flg", F.when(ISNULL(F.col("row11.W_NB_Portability_Insured_Id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_portability_id_flg", F.when(ISNULL(F.col("row11.W_NB_Portability_Id")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_dob_flg", isDate(F.col("row11.W_NB_DOB_PI_DATE").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_dob_flg", isDate(F.coalesce(F.date_format(F.col("row11.W_NB_DOB_PI_DATE"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_winame_msg", F.when((F.col("__var_winame_flg") == F.lit(False)), F.lit('W_NB_WIName')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_firstname_msg", F.when((F.col("__var_firstname_flg") == F.lit(False)), F.lit('W_NB_FirstName')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_portability_insuredid_msg", F.when((F.col("__var_portability_insuredid_flg") == F.lit(False)), F.lit('W_NB_Portability_Insured_Id')).otherwise(F.lit('')))
@@ -633,7 +633,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_dob_msg"), F.lit(' invalid format')), F.lit(' ; '))), F.when((F.col("__var_firstname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_firstname_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_portability_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_portability_id_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_portability_insuredid_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_portability_insuredid_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_winame_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_winame_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & F.col("__var_rejection_reason").contains(F.lit('invalid format'))), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_dob_msg"))), F.when((F.col("__var_firstname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_firstname_msg")))), F.when((F.col("__var_portability_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_portability_id_msg")))), F.when((F.col("__var_portability_insuredid_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_portability_insuredid_msg")))), F.when((F.col("__var_winame_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_winame_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfout1_validate_records = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("row11.W_NB_AppID").alias('application_id'),
     F.col("row11.W_NB_WIName").alias('application_form_id'),

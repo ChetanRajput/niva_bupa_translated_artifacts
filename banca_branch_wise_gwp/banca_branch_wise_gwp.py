@@ -51,37 +51,37 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'starttime': None,
  'incrementalload': None,
  'fullload': None,
- 'enddateload': None,
- 'startdateload': None,
+ 'enddateload': '',
+ 'startdateload': '',
  'fromemail': None,
  'toemail': None,
  'targetdbserver': '172.23.119.20',
  'targetdbdatabase': 'PROD_CRM_Spectrum_Sync',
  'targetdbmainschema': 'dbo',
  'targetdblogschema': 'log_db',
- 'saltkey': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'incremental_end_datetime': None,
+ 'saltkey': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'incremental_end_datetime': '',
  'error_logs_table': 'error_logs',
  'ods_data_load_status_table': 'ods_data_load_status',
- 'environment': None,
+ 'environment': '',
  'control_table': 'control',
  'load_from_date': '2025-04-01 00:00:00',
- 'target_table_name': None,
- 'source_table_name': None,
+ 'target_table_name': '',
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
- 'table_name': None,
- 'source_system2': None,
+ 'table_name': '',
+ 'source_system2': '',
  'source_system': 'ODS',
  'sourcedbmainschema': 'dwh_sales',
  'sourcedbmainschema2': 'cur_sales',
  'endtime': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'config_file_path': '"/home/nivanewbi/banca_branch_wise_gwp.csv',
- 'targetdbmainschema2': None,
- 'startDate': None}  # non-secret values from the Talend context file
+ 'targetdbmainschema2': '',
+ 'startDate': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -128,8 +128,13 @@ def sj_tJava_3():
     """Talend subjob starting at tJava_3."""
     globalMap["__current_component"] = 'tJava_3'
     # --- tJava tJava_3
-    # @@STUB:Jb33a5ba3a6@@ java_block: static LocalDate.now
-    raise NotImplementedError("Jb33a5ba3a6: tJava tJava_3, see todo.json")
+    today = datetime.date.today()
+    year = today.year
+    if (today.month >= 4):
+        context.startDate = TalendDate.formatDate('yyyy-MM-dd', datetime.date(year, 4, 1))
+    else:
+        context.startDate = TalendDate.formatDate('yyyy-MM-dd', datetime.date((year - 1), 4, 1))
+    print(jstr(jconcat('Start Date: ', context.startDate)))
     sj_tJava_4()  # SUBJOB_OK tJava_3 -> tJava_4
 
 def sj_tJava_4():

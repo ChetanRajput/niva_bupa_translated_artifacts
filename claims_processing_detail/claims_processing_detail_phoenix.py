@@ -522,15 +522,20 @@ SELECT
   a.`SERV_TYPE` AS service_type,
   a.`PROCESS_DATE` AS process_date
 FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.`{context.source_table_name}` AS a
-LEFT JOIN `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.CL_CLM_TXN_VOU AS b
+LEFT JOIN (
+  SELECT
+    *
+  FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.CL_CLM_TXN_VOU AS b
+  WHERE
+    b.`SERIAL_NO` = (
+      SELECT
+        MAX(`SERIAL_NO`)
+      FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.CL_CLM_TXN_VOU
+      WHERE
+        `VOU_NO` = b.`VOU_NO`
+    )
+) AS b
   ON a.`VOU_NO` = b.`VOU_NO`
-  AND b.`SERIAL_NO` = (
-    SELECT
-      MAX(`SERIAL_NO`)
-    FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.CL_CLM_TXN_VOU
-    WHERE
-      `VOU_NO` = b.`VOU_NO`
-  )
 """), ['discount_to_insurer', 'final_approved_amount', 'cashless_reimbursement_status', 'claim_settlement_date', 'claim_id', 'line_no', 'provider_id', 'patient_id', 'claim_type', 'cont_no', 'cont_yymm', 'mbr_no', 'preauth_id', 'cashless_flag', 'last_amend_date', 'billed_amount', 'claim_decision_user', 'replicationdatetime', 'create_datetime_src', 'upd_datetime_src', 'benefit_head', 'admission_date', 'discharge_date', 'claim_reported_date', 'deduction_reasons', 'batch_id', 'claim_note', 'service_type', 'process_date'])
     df_row1 = talend_schema(df_row1, [('discount_to_insurer', 'BigDecimal'), ('final_approved_amount', 'BigDecimal'), ('cashless_reimbursement_status', 'String'), ('claim_settlement_date', 'Date'), ('claim_id', 'String'), ('line_no', 'Short'), ('provider_id', 'String'), ('patient_id', 'String'), ('claim_type', 'String'), ('cont_no', 'String'), ('cont_yymm', 'String'), ('mbr_no', 'String'), ('preauth_id', 'BigDecimal'), ('cashless_flag', 'String'), ('last_amend_date', 'Date'), ('billed_amount', 'BigDecimal'), ('claim_decision_user', 'String'), ('replicationdatetime', 'Date'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('benefit_head', 'String'), ('admission_date', 'Date'), ('discharge_date', 'Date'), ('claim_reported_date', 'Date'), ('deduction_reasons', 'String'), ('batch_id', 'String'), ('claim_note', 'String'), ('service_type', 'String'), ('process_date', 'Date')])
     # --- tMap tMap_2

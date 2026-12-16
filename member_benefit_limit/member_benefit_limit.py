@@ -62,56 +62,56 @@ CONTEXT_TYPES = {'dbdatabase': 'String',
  'hist_table_name': 'String',
  'temp_target_table_name1': 'String',
  'temp_target_table_name': 'String'}
-CONTEXT_DEFAULTS = {'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'saltkey': None,
+CONTEXT_DEFAULTS = {'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'saltkey': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
- 'fromemail': None,
+ 'fromemail': '',
  'fullload': None,
  'incrementalload': None,
- 'load_from_date': None,
- 'source_system': None,
- 'source_system2': None,
- 'source_table_name': None,
- 'sourcedbdatabase': None,
- 'sourcedbmainschema': None,
- 'sourcedbmainschema2': None,
- 'startdateload': None,
+ 'load_from_date': '',
+ 'source_system': '',
+ 'source_system2': '',
+ 'source_table_name': '',
+ 'sourcedbdatabase': '',
+ 'sourcedbmainschema': '',
+ 'sourcedbmainschema2': '',
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
- 'target_table_name': None,
- 'targetdbdatabase': None,
+ 'table_name': '',
+ 'target_table_name': '',
+ 'targetdbdatabase': '',
  'targetdblogschema': 'log_db',
- 'targetdbmainschema': None,
- 'targetdbserver': None,
- 'toemail': None,
- 'last_load_date': None,
- 'issuance_temp_table_name1': None,
- 'sourcedbmainschema3': None,
+ 'targetdbmainschema': '',
+ 'targetdbserver': '',
+ 'toemail': '',
+ 'last_load_date': '',
+ 'issuance_temp_table_name1': '',
+ 'sourcedbmainschema3': '',
  'cnt': None,
  'rwn': '1',
- 'benefit_name': None,
- 'schema_name': None,
- 'p_table_name': None,
- 'column_name': None,
- 'name': None,
+ 'benefit_name': '',
+ 'schema_name': '',
+ 'p_table_name': '',
+ 'column_name': '',
+ 'name': '',
  'rwn2': '1',
- 'issuance_temp_table_name2': None,
- 'last_load_date2': None,
- 'last_load_date3': None,
- 'incremental_end_datetime': None,
- 'ods_data_load_status_table': None,
- 'control_table': None,
- 'error_logs_table': None,
+ 'issuance_temp_table_name2': '',
+ 'last_load_date2': '',
+ 'last_load_date3': '',
+ 'incremental_end_datetime': '',
+ 'ods_data_load_status_table': '',
+ 'control_table': '',
+ 'error_logs_table': '',
  'config_file_path': '"/home/nivanewbi/context_member_benefit_limit_preprod.csv"',
- 'sourcedblogschema': None,
- 'issuance_delta_table_name': None,
- 'hist_table_name': None,
- 'temp_target_table_name1': None,
- 'temp_target_table_name': None}  # non-secret values from the Talend context file
+ 'sourcedblogschema': '',
+ 'issuance_delta_table_name': '',
+ 'hist_table_name': '',
+ 'temp_target_table_name1': '',
+ 'temp_target_table_name': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -445,8 +445,21 @@ def sj_tDBInput_17():
     """Talend subjob starting at tDBInput_17."""
     globalMap["__current_component"] = 'tDBInput_17'
     # --- tPostgresqlInput tDBInput_17 (policy_benefit_temp2)
-    # @@STUB:Sab6b9d872f@@ sql: schema comes from context.schema_name, which has no value in the context file
-    raise NotImplementedError("Sab6b9d872f: tPostgresqlInput tDBInput_17, see todo.json")
+    # table context.schema_name.context.p_table_name: Unity Catalog name mapped at run time
+    df_row27 = by_position(read_sql(f"""
+SELECT
+  LTRIM(RTRIM('{context.benefit_name}')) AS `benefit_name`,
+  LTRIM(RTRIM('{context.schema_name}')) AS `schema_name`,
+  LTRIM(RTRIM('{context.p_table_name}')) AS `table_name`,
+  LTRIM(RTRIM('{context.column_name}')) AS `column_name`,
+  CAST(`{context.column_name}` AS STRING) AS `M1`,
+  `PLAN_ID` AS `key1`,
+  `MBR_TYPE` AS `key2`
+FROM {uc_table(context.schema_name, context.p_table_name, env)} AS a
+WHERE
+  a.`{context.column_name}` IS NOT NULL
+"""), ['benefit_name', 'schema_name', 'table_name', 'column_name', 'M1', 'key1', 'key2'])
+    df_row27 = talend_schema(df_row27, [('benefit_name', 'String'), ('schema_name', 'String'), ('table_name', 'String'), ('column_name', 'String'), ('M1', 'String'), ('key1', 'String'), ('key2', 'String')])
     # --- tPostgresqlOutput tDBOutput_11 (policy_benefit_limit_temp)
     _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.temp_target_table_name1}"
     _res = write_delta(df_row27.select(F.col("benefit_name").alias("benefit_name"), F.col("schema_name").alias("schema_name"), F.col("table_name").alias("table_name"), F.col("column_name").alias("column_name"), F.col("M1").alias("M1"), F.col("key1").alias("key1"), F.col("key2").alias("key2")), _t, 'INSERT')
@@ -554,8 +567,21 @@ def sj_tDBInput_20():
     """Talend subjob starting at tDBInput_20."""
     globalMap["__current_component"] = 'tDBInput_20'
     # --- tPostgresqlInput tDBInput_20 (MR_CONTRACT)
-    # @@STUB:S86448131d7@@ sql: schema comes from context.schema_name, which has no value in the context file
-    raise NotImplementedError("S86448131d7: tPostgresqlInput tDBInput_20, see todo.json")
+    # table context.schema_name.context.p_table_name: Unity Catalog name mapped at run time
+    df_row31 = by_position(read_sql(f"""
+SELECT
+  LTRIM(RTRIM('{context.benefit_name}')) AS `benefit_name`,
+  LTRIM(RTRIM('{context.schema_name}')) AS `schema_name`,
+  LTRIM(RTRIM('{context.p_table_name}')) AS `table_name`,
+  LTRIM(RTRIM('{context.column_name}')) AS `column_name`,
+  CAST(`{context.column_name}` AS STRING) AS `M1`,
+  `CONT_NO` AS `key1`,
+  `CONT_YYMM` AS `key2`
+FROM {uc_table(context.schema_name, context.p_table_name, env)} AS a
+WHERE
+  a.`{context.column_name}` IS NOT NULL
+"""), ['benefit_name', 'schema_name', 'table_name', 'column_name', 'M1', 'key1', 'key2'])
+    df_row31 = talend_schema(df_row31, [('benefit_name', 'String'), ('schema_name', 'String'), ('table_name', 'String'), ('column_name', 'String'), ('M1', 'String'), ('key1', 'String'), ('key2', 'String')])
     # --- tPostgresqlOutput tDBOutput_12 (policy_benefit_limit_temp)
     _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.temp_target_table_name1}"
     _res = write_delta(df_row31.select(F.col("benefit_name").alias("benefit_name"), F.col("schema_name").alias("schema_name"), F.col("table_name").alias("table_name"), F.col("column_name").alias("column_name"), F.col("M1").alias("M1"), F.col("key1").alias("key1"), F.col("key2").alias("key2")), _t, 'INSERT')
@@ -781,8 +807,9 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
     run_sql(f"""
-TRUNCATE TABLE   `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.temp_target_table_name1}`
+DELETE FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.temp_target_table_name1}`
 """)
     sj_tDBInput_15()  # COMPONENT_OK tDBRow_2 -> tDBInput_15
 

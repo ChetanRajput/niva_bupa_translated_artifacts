@@ -51,23 +51,23 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'config_file_path': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '1/1/1900 0:00',
  'source_system': 'Excel',
- 'source_table_name': None,
- 'table_name': None,
+ 'source_table_name': '',
+ 'table_name': '',
  'ods_target_table_name': 'external_employee_hierarchy',
- 'context_file_path': None,
- 'last_load_date': None,
- 'saltkey': None,
+ 'context_file_path': '',
+ 'last_load_date': '',
+ 'saltkey': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'source_system2': None,
+ 'source_system2': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'File_Staging',
  'sourcedbmainschema2': 'UNO',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -76,7 +76,7 @@ CONTEXT_DEFAULTS = {'load_from_date': '1/1/1900 0:00',
  'toemail': None,
  'file_path': '/home/nivanewbi',
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'max_control_number': None,
  'file_name1': 'Axis Assets Branch Mapping Aug 2024.xlsx',
@@ -84,7 +84,7 @@ CONTEXT_DEFAULTS = {'load_from_date': '1/1/1900 0:00',
  'stg_target_table_name1': 'axis_assets_branch_mapping_stg',
  'stg_target_table_name2': 'mapping_format_stg',
  'flg': None,
- 'ods_target_table_name_hist': None,
+ 'ods_target_table_name_hist': '',
  'config_file_path': '"/home/nivanewbi/context_external_emp_hierachy_preprod.csv"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
@@ -402,12 +402,12 @@ WHERE
     df_row1 = talend_schema(df_row1, [('Bank_Name', 'String'), ('Month', 'Date'), ('BDRCode_LGCODE', 'String'), ('SMCODE_MentorCode', 'String'), ('LOCATION_HUB', 'String'), ('STATE', 'String'), ('RM_Code', 'String'), ('Rm_Name', 'String'), ('Sup_1_CRM_Code', 'String'), ('Sup_1_CRM_Name', 'String'), ('Sup_2_RSM_Code', 'String'), ('Sup_3_ZSM_Code', 'String')])
     globalMap["tDBInput_2_NB_LINE"] = df_row1.count()
     # --- tMap tMap_4 (filter_out_null_values)
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_flag1", F.when(ISNULL(F.col("row1.BDRCode_LGCODE")), F.lit(True)).otherwise(F.when((LEN(F.col("row1.BDRCode_LGCODE")) < F.lit(1)), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_flag2", F.when(ISNULL(F.col("row1.SMCODE_MentorCode")), F.lit(True)).otherwise(F.when((LEN(F.col("row1.SMCODE_MentorCode")) < F.lit(1)), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_identifier", (F.col("__var_flag1") & F.col("__var_flag2")))
     _m = _m.withColumn("__var_p_key", F.when(ISNULL(F.col("row1.BDRCode_LGCODE")), UPCASE(F.col("row1.SMCODE_MentorCode"))).otherwise(F.when((LEN(F.col("row1.BDRCode_LGCODE")) < F.lit(1)), UPCASE(F.col("row1.SMCODE_MentorCode"))).otherwise(UPCASE(F.col("row1.BDRCode_LGCODE")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Ee59db9feb0"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(True)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfout1_0 = _m.filter((~F.col("__var_identifier"))).select(
     F.col("row1.Bank_Name").alias('Bank_Name'),
     F.col("row1.Month").alias('Month'),
@@ -450,7 +450,7 @@ WHERE
     # --- tMap tMap_6
     _m = df_row9.alias('row9')
     _m = _m.withColumn("__var_partition_by", F.col("row9.p_key"))
-    _m = _m.withColumn("__var_rwn", F.when(F.col("__var_previous_partition_by").isNull(), F.lit(1)).otherwise(F.when(F.coalesce(F.col("__var_partition_by") == F.col("__var_previous_partition_by"), F.lit(False)), (F.col("__var_rwn") + F.lit(1))).otherwise(F.lit(1))))
+    _m = _m.withColumn("__var_rwn", _stub("Eae0649e4d1"))
     _m = _m.withColumn("__var_previous_partition_by", F.col("row9.p_key"))
     df_out4 = _m.filter((F.col("__var_rwn") == F.lit(1))).select(
     F.col("row9.p_key").alias('partner_fls'),
@@ -521,7 +521,11 @@ def sj_tDBInput_4():
     # --- tPostgresqlInput tDBInput_4 (log_db)
     df_row13 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

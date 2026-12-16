@@ -46,40 +46,40 @@ CONTEXT_TYPES = {'last_load_date': 'String',
  'targettablename': 'String',
  'targetdbmainhistoryschema': 'String',
  'targethistorytablename': 'String'}
-CONTEXT_DEFAULTS = {'last_load_date': None,
- 'dbclass': None,
+CONTEXT_DEFAULTS = {'last_load_date': '',
+ 'dbclass': '',
  'endtime': None,
- 'load_from_date': None,
- 'source_system': None,
- 'source_table_name': None,
- 'sourcedbdatabase': None,
- 'sourcedbmainschema': None,
- 'table_name': None,
- 'target_table_name': None,
+ 'load_from_date': '',
+ 'source_system': '',
+ 'source_table_name': '',
+ 'sourcedbdatabase': '',
+ 'sourcedbmainschema': '',
+ 'table_name': '',
+ 'target_table_name': '',
  'dayscount': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'enddateload': None,
- 'fromemail': None,
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'enddateload': '',
+ 'fromemail': '',
  'fullload': None,
  'incrementalload': None,
- 'saltkey': None,
- 'startdateload': None,
+ 'saltkey': '',
+ 'startdateload': '',
  'starttime': None,
- 'targetdbdatabase': None,
+ 'targetdbdatabase': '',
  'targetdblogschema': 'log_db',
- 'targetdbmainschema': None,
- 'targetdbserver': None,
- 'toemail': None,
- 'postgre_source_stg_AdditionalParams': None,
- 'postgretarget_AdditionalParams': None,
- 'control': None,
- 'stg_data_load_status': None,
- 'error_logs': None,
- 'targettablename': None,
- 'targetdbmainhistoryschema': None,
- 'targethistorytablename': None}  # non-secret values from the Talend context file
+ 'targetdbmainschema': '',
+ 'targetdbserver': '',
+ 'toemail': '',
+ 'postgre_source_stg_AdditionalParams': '',
+ 'postgretarget_AdditionalParams': '',
+ 'control': '',
+ 'stg_data_load_status': '',
+ 'error_logs': '',
+ 'targettablename': '',
+ 'targetdbmainhistoryschema': '',
+ 'targethistorytablename': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -373,8 +373,13 @@ def sj_tDBInput_2():
     """Talend subjob starting at tDBInput_2."""
     globalMap["__current_component"] = 'tDBInput_2'
     # --- tPostgresqlInput tDBInput_2 (stg_tb_fl)
-    # @@STUB:S6f20816fc4@@ sql: schema comes from context.targetdbmainschema, which has no value in the context file
-    raise NotImplementedError("S6f20816fc4: tPostgresqlInput tDBInput_2, see todo.json")
+    # table context.targetdbmainschema.context.targettablename: Unity Catalog name mapped at run time
+    df_row7 = by_position(read_sql(f"""
+SELECT
+  MAX(`updated_at`) AS last_load_date
+FROM {uc_table(context.targetdbmainschema, context.targettablename, env)}
+"""), ['last_load_date'])
+    df_row7 = talend_schema(df_row7, [('last_load_date', 'Date')])
     # --- tJavaRow tJavaRow_3
     _rows_out = []
     for _r in df_row7.collect():  # driver loop; flows into tJavaRow are small (watermark, error rows)
@@ -433,8 +438,17 @@ def sj_tDBInput_3():
     """Talend subjob starting at tDBInput_3."""
     globalMap["__current_component"] = 'tDBInput_3'
     # --- tPostgresqlInput tDBInput_3
-    # @@STUB:Sbf1f75ee62@@ sql: schema comes from context.sourcedbmainschema, which has no value in the context file
-    raise NotImplementedError("Sbf1f75ee62: tPostgresqlInput tDBInput_3, see todo.json")
+    # table context.sourcedbmainschema.context.source_table_name: Unity Catalog name mapped at run time
+    df_row1 = by_position(read_sql(f"""
+SELECT
+  `id`,
+  `created_at`,
+  `updated_at`,
+  `name`,
+  `code`
+FROM {uc_table(context.sourcedbmainschema, context.source_table_name, env)}
+"""), ['id', 'created_at', 'updated_at', 'name', 'code'])
+    df_row1 = talend_schema(df_row1, [('id', 'Integer'), ('created_at', 'Date'), ('updated_at', 'Date'), ('name', 'String'), ('code', 'String')])
     # --- tMap tMap_2
     _m = df_row1.alias('row1')
     df_out1 = _m.select(
@@ -453,8 +467,19 @@ def sj_tDBInput_4():
     """Talend subjob starting at tDBInput_4."""
     globalMap["__current_component"] = 'tDBInput_4'
     # --- tPostgresqlInput tDBInput_4
-    # @@STUB:Se03c201d53@@ sql: schema comes from context.sourcedbmainschema, which has no value in the context file
-    raise NotImplementedError("Se03c201d53: tPostgresqlInput tDBInput_4, see todo.json")
+    # table context.sourcedbmainschema.context.source_table_name: Unity Catalog name mapped at run time
+    df_row2 = by_position(read_sql(f"""
+SELECT
+  `id`,
+  `created_at`,
+  `updated_at`,
+  `name`,
+  `code`
+FROM {uc_table(context.sourcedbmainschema, context.source_table_name, env)}
+WHERE
+  `updated_at` > '{context.last_load_date}'
+"""), ['id', 'created_at', 'updated_at', 'name', 'code'])
+    df_row2 = talend_schema(df_row2, [('id', 'Integer'), ('created_at', 'Date'), ('updated_at', 'Date'), ('name', 'String'), ('code', 'String')])
     # --- tMap tMap_3
     _m = df_row2.alias('row2')
     df_out2 = _m.select(
@@ -486,8 +511,17 @@ def sj_tDBInput_5():
     """Talend subjob starting at tDBInput_5."""
     globalMap["__current_component"] = 'tDBInput_5'
     # --- tPostgresqlInput tDBInput_5
-    # @@STUB:Sbf1f75ee62@@ sql: schema comes from context.sourcedbmainschema, which has no value in the context file
-    raise NotImplementedError("Sbf1f75ee62: tPostgresqlInput tDBInput_5, see todo.json")
+    # table context.sourcedbmainschema.context.source_table_name: Unity Catalog name mapped at run time
+    df_row8 = by_position(read_sql(f"""
+SELECT
+  `id`,
+  `created_at`,
+  `updated_at`,
+  `name`,
+  `code`
+FROM {uc_table(context.sourcedbmainschema, context.source_table_name, env)}
+"""), ['id', 'created_at', 'updated_at', 'name', 'code'])
+    df_row8 = talend_schema(df_row8, [('id', 'Integer'), ('created_at', 'Date'), ('updated_at', 'Date'), ('name', 'String'), ('code', 'String')])
     # --- tMap tMap_4
     _m = df_row8.alias('row8')
     df_out3 = _m.select(
@@ -507,8 +541,19 @@ def sj_tDBInput_6():
     """Talend subjob starting at tDBInput_6."""
     globalMap["__current_component"] = 'tDBInput_6'
     # --- tPostgresqlInput tDBInput_6
-    # @@STUB:Se03c201d53@@ sql: schema comes from context.sourcedbmainschema, which has no value in the context file
-    raise NotImplementedError("Se03c201d53: tPostgresqlInput tDBInput_6, see todo.json")
+    # table context.sourcedbmainschema.context.source_table_name: Unity Catalog name mapped at run time
+    df_row11 = by_position(read_sql(f"""
+SELECT
+  `id`,
+  `created_at`,
+  `updated_at`,
+  `name`,
+  `code`
+FROM {uc_table(context.sourcedbmainschema, context.source_table_name, env)}
+WHERE
+  `updated_at` > '{context.last_load_date}'
+"""), ['id', 'created_at', 'updated_at', 'name', 'code'])
+    df_row11 = talend_schema(df_row11, [('id', 'Integer'), ('created_at', 'Date'), ('updated_at', 'Date'), ('name', 'String'), ('code', 'String')])
     # --- tMap tMap_5
     _m = df_row11.alias('row11')
     df_out4 = _m.select(

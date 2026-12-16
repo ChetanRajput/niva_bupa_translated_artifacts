@@ -63,44 +63,44 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'starttime': None,
  'incrementalload': None,
  'fullload': None,
- 'enddateload': None,
- 'startdateload': None,
+ 'enddateload': '',
+ 'startdateload': '',
  'fromemail': None,
  'toemail': None,
  'targetdbserver': '172.23.119.186',
  'targetdbdatabase': 'postgres',
  'targetdbmainschema': 'cur_sales',
  'targetdblogschema': 'log_db',
- 'saltkey': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
+ 'saltkey': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
  'tmp_start_dt': None,
  'tmp_end_dt': None,
  'load_from_date': '1900-01-01 00:00:00',
  'source_system': 'wdms',
  'source_table_name': 'internal_external_branchemployee',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'policy_master',
- 'context_file_path': None,
- 'last_load_date': None,
+ 'context_file_path': '',
+ 'last_load_date': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
  'sourcedbserver': '172.23.119.185',
  'backsize': None,
- 'out': None,
+ 'out': '',
  'max_rejection_id': None,
  'rejected_count': None,
- 'rejection_reason': None,
- 'source_system2': None,
- 'sourcedbmainschema2': None,
+ 'rejection_reason': '',
+ 'source_system2': '',
+ 'sourcedbmainschema2': '',
  'endtime': None,
- 'sourcedbmainschema3': None,
- 'targetdbmainschema2': None,
- 'sourcedbmainschema4': None,
- 'targetdbmainschema_source': None,
- 'target_table_hist_name': None,
- 'incremental_end_datetime': None,
+ 'sourcedbmainschema3': '',
+ 'targetdbmainschema2': '',
+ 'sourcedbmainschema4': '',
+ 'targetdbmainschema_source': '',
+ 'target_table_hist_name': '',
+ 'incremental_end_datetime': '',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
@@ -542,8 +542,45 @@ def sj_tDBRow_1():
     globalMap["__current_component"] = 'tDBRow_1'
     try:
         # --- tPostgresqlRow tDBRow_1 (policy_master_wdms)
-        # @@STUB:S9baf830e84@@ sql: UPDATE ... FROM with several source tables or without WHERE
-        raise NotImplementedError("S9baf830e84: tPostgresqlRow tDBRow_1, see todo.json")
+        # schema cur_sales resolved at translation time from context.targetdbmainschema
+        # schema cur_sales resolved at translation time from context.targetdbmainschema
+        # schema cur_sales resolved at translation time from context.targetdbmainschema
+        run_sql(f"""
+MERGE INTO `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_master AS c
+USING (
+  SELECT
+    a.e_branch_code AS a__e_branch_code,
+    a.last_updated_date_and_time AS a__last_updated_date_and_time,
+    a.partner_fls AS a__partner_fls,
+    a.source_application AS a__source_application,
+    a.sourcing_segment_name AS a__sourcing_segment_name,
+    a.sourcing_sub_segment_name AS a__sourcing_sub_segment_name,
+    a.sp_code AS a__sp_code,
+    b.application_id AS b__application_id,
+    b.source_application AS b__source_application
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.`{context.source_table_name}` AS a
+  JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.application_master AS b
+    ON a.application_form_id = b.application_form_id
+) AS __src
+ON c.application_id = __src.b__application_id
+AND __src.b__source_application = 'WDMS'
+AND c.business_model = 'B2C'
+AND __src.a__source_application = 'WDMS'
+AND c.source_application = 'MAXIMUS'
+AND (
+  c.upd_datetime_src BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+  OR c.replicationdatetime BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+  OR __src.a__last_updated_date_and_time BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+)
+WHEN MATCHED THEN UPDATE SET
+  c.sourcing_segment_name = __src.a__sourcing_segment_name,
+  c.sourcing_sub_segment_name = __src.a__sourcing_sub_segment_name,
+  c.e_branch_code = __src.a__e_branch_code,
+  c.partner_fls = __src.a__partner_fls,
+  c.sp_code = __src.a__sp_code,
+  c.last_updated_date_and_time = CURRENT_TIMESTAMP()
+""")
+        globalMap["tDBRow_1_NB_LINE"] = 0
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_1()  # COMPONENT_ERROR tDBRow_1 -> tDie_1
@@ -580,6 +617,7 @@ WHEN MATCHED THEN UPDATE SET
   c.sp_code = a.sp_code,
   c.last_updated_date_and_time = CURRENT_TIMESTAMP()
 """)
+        globalMap["tDBRow_2_NB_LINE"] = 0
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_2()  # COMPONENT_ERROR tDBRow_2 -> tDie_2
@@ -616,6 +654,7 @@ WHEN MATCHED THEN UPDATE SET
   c.sp_code = a.sp_code,
   c.last_updated_date_and_time = CURRENT_TIMESTAMP()
 """)
+        globalMap["tDBRow_3_NB_LINE"] = 0
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_3()  # COMPONENT_ERROR tDBRow_3 -> tDie_3

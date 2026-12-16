@@ -19,8 +19,8 @@ CONTEXT_TYPES = {'max_parallel_workers': 'Integer',
  'sourcedbmainschema': 'String'}
 CONTEXT_DEFAULTS = {'max_parallel_workers': None,
  'max_parallel_workers_per_gather': None,
- 'work_mem': None,
- 'sourcedbdatabase': None,
+ 'work_mem': '',
+ 'sourcedbdatabase': '',
  'sourcedbmainschema': '"INFINITY"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
@@ -81,8 +81,11 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2
-    # @@STUB:S6dbb1cf11e@@ sql: expected one statement, got 3
-    raise NotImplementedError("S6dbb1cf11e: tPostgresqlRow tDBRow_2, see todo.json")
+    # 3 statements, run in order
+    # SET max_parallel_workers: Postgres performance setting, nothing to do on Spark
+    # SET max_parallel_workers_per_gather: Postgres performance setting, nothing to do on Spark
+    # SET work_mem: Postgres performance setting, nothing to do on Spark
+    pass
 
 def sj_tDBConnection_2():
     """Talend subjob starting at tDBConnection_2."""

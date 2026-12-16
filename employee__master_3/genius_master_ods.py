@@ -63,23 +63,23 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'rejected_records_table': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '1/1/1900 0:00',
  'source_system': 'Excel',
- 'source_table_name': None,
- 'table_name': None,
+ 'source_table_name': '',
+ 'table_name': '',
  'ods_target_table_name': 'employee_master',
- 'context_file_path': None,
- 'last_load_date': None,
- 'saltkey': None,
+ 'context_file_path': '',
+ 'last_load_date': '',
+ 'saltkey': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
- 'fromemail': None,
+ 'fromemail': '',
  'fullload': None,
  'incrementalload': None,
- 'source_system2': None,
+ 'source_system2': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'File_Staging',
- 'sourcedbmainschema2': None,
- 'startdateload': None,
+ 'sourcedbmainschema2': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -88,24 +88,24 @@ CONTEXT_DEFAULTS = {'load_from_date': '1/1/1900 0:00',
  'toemail': None,
  'file_path': '/Data/Employee_Incremental_Files/',
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'max_control_number': None,
- 'file_name1': None,
+ 'file_name1': '',
  'file_name2': 'ADO Master_03-10-2024.xlsx',
  'stg_target_table_name1': 'employee_master_stg',
  'stg_target_table_name2': 'ado_master_stg',
- 'last_load_date2': None,
- 'last_load_date_emp_master': None,
- 'last_load_date_ado_master': None,
- 'last_load_date_cont_master': None,
- 'source_table_name2': None,
- 'source_table_name3': None,
- 'last_load_date_emp_master2': None,
- 'last_load_date_ado_master2': None,
- 'last_load_date_cont_master2': None,
+ 'last_load_date2': '',
+ 'last_load_date_emp_master': '',
+ 'last_load_date_ado_master': '',
+ 'last_load_date_cont_master': '',
+ 'source_table_name2': '',
+ 'source_table_name3': '',
+ 'last_load_date_emp_master2': '',
+ 'last_load_date_ado_master2': '',
+ 'last_load_date_cont_master2': '',
  'ods_target_table_name_hist': 'employee_master_hist',
- 'config_file_path': None,
+ 'config_file_path': '',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
@@ -408,7 +408,11 @@ def sj_tDBInput_7():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row17 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -574,7 +578,7 @@ WHERE
     # --- tPostgresqlOutput tDBOutput_27 (employee_master_hist)
     # tPostgresqlOutput tDBOutput_27 is deactivated in Talend
     # --- tMap tMap_9
-    _m = df_row18.alias('row18')
+    _m = df_row18.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row18')
     _lk = df_row19.alias('row19')
     _lk = dedupe_lookup(_lk, ['employee_code'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row18.Reporting_Manager_ID_NBHI")).eqNullSafe(F.col("row19.employee_code")), 'left')
@@ -584,9 +588,9 @@ WHERE
     _m = _m.withColumn("__var_doj_flg", F.when(ISNULL(F.col("row18.Date_Of_Joining")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_role_flg", F.when(ISNULL(F.col("row18.Current_Designation")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_nbhi_flg", F.when(ISNULL(F.col("row18.Reporting_Manager_ID_NBHI")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_resignation_date_flg", F.when(ISNULL(F.col("row18.Date_Of_Resignation")), F.lit(True)).otherwise(isDate(F.col("row18.Date_Of_Resignation").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_exit_date_flg", F.when(ISNULL(F.col("row18.Date_Of_Exit")), F.lit(True)).otherwise(isDate(F.col("row18.Date_Of_Exit").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_doj_date_flg", isDate(F.col("row18.Date_Of_Joining").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_resignation_date_flg", F.when(ISNULL(F.col("row18.Date_Of_Resignation")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row18.Date_Of_Resignation"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_exit_date_flg", F.when(ISNULL(F.col("row18.Date_Of_Exit")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row18.Date_Of_Exit"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_doj_date_flg", isDate(F.coalesce(F.date_format(F.col("row18.Date_Of_Joining"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_id_msg", F.when((F.col("__var_id_flg") == F.lit(False)), F.lit('Employee_Id')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_name_msg", F.when((F.col("__var_name_flg") == F.lit(False)), F.lit('Full_Name')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_status_msg", F.when((F.col("__var_status_flg") == F.lit(False)), F.lit('Employment_Status')).otherwise(F.lit('')))
@@ -600,7 +604,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doj_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doj_date_msg"), F.lit(' invalid format')), F.lit(' ; '))), F.when((F.col("__var_exit_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_exit_date_msg"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_resignation_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_resignation_date_msg"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_id_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_nbhi_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_nbhi_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_doj_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doj_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_status_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_status_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_role_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_role_msg"), F.lit(' is null')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doj_date_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doj_date_msg")), F.when((F.col("__var_exit_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_exit_date_msg")))), F.when((F.col("__var_resignation_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_resignation_date_msg")))), F.when((F.col("__var_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_id_msg")))), F.when((F.col("__var_doj_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_doj_msg")))), F.when((F.col("__var_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_name_msg")))), F.when((F.col("__var_nbhi_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_nbhi_msg")))), F.when((F.col("__var_status_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_status_msg")))), F.when((F.col("__var_role_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_role_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_valid_flow3 = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("row18.Full_Name").alias('employe_name'),
     F.col("row18.Employee_Id").alias('employee_code'),
@@ -733,7 +737,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.`{context.o
     df_row28 = talend_schema(df_row28, [('employee_code', 'String'), ('emp_branch_code', 'String'), ('i_branch_name', 'String'), ('logical_unit_code', 'String'), ('sub_channel_id', 'String')])
     df_row28 = java_trim(df_row28, ['employee_code', 'emp_branch_code', 'i_branch_name', 'logical_unit_code', 'sub_channel_id'])  # Talend trims these on read
     # --- tMap tMap_17
-    _m = df_row26.alias('row26')
+    _m = df_row26.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row26')
     _lk = df_row28.alias('row28')
     _lk = dedupe_lookup(_lk, ['employee_code'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row26.Reporting_Manager_ID_NBHI")).eqNullSafe(F.col("row28.employee_code")), 'left')
@@ -743,9 +747,9 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.`{context.o
     _m = _m.withColumn("__var_doj_flg", F.when(ISNULL(F.col("row26.Date_Of_Joining")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_role_flg", F.when(ISNULL(F.col("row26.Current_Designation")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_nbhi_flg", F.when(ISNULL(F.col("row26.Reporting_Manager_ID_NBHI")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_resignation_date_flg", F.when(ISNULL(F.col("row26.Date_Of_Resignation")), F.lit(True)).otherwise(isDate(F.col("row26.Date_Of_Resignation").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_exit_date_flg", F.when(ISNULL(F.col("row26.Date_Of_Exit")), F.lit(True)).otherwise(isDate(F.col("row26.Date_Of_Exit").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_doj_date_flg", isDate(F.col("row26.Date_Of_Joining").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_resignation_date_flg", F.when(ISNULL(F.col("row26.Date_Of_Resignation")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row26.Date_Of_Resignation"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_exit_date_flg", F.when(ISNULL(F.col("row26.Date_Of_Exit")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row26.Date_Of_Exit"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_doj_date_flg", isDate(F.coalesce(F.date_format(F.col("row26.Date_Of_Joining"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_id_msg", F.when((F.col("__var_id_flg") == F.lit(False)), F.lit('Employee_Id')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_name_msg", F.when((F.col("__var_name_flg") == F.lit(False)), F.lit('Full_Name')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_status_msg", F.when((F.col("__var_status_flg") == F.lit(False)), F.lit('Employment_Status')).otherwise(F.lit('')))
@@ -759,7 +763,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.`{context.o
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doj_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doj_date_msg"), F.lit(' invalid format')), F.lit(' ; '))), F.when((F.col("__var_exit_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_exit_date_msg"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_resignation_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_resignation_date_msg"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_id_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_nbhi_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_nbhi_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_doj_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doj_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_status_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_status_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_role_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_role_msg"), F.lit(' is null')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doj_date_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doj_date_msg")), F.when((F.col("__var_exit_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_exit_date_msg")))), F.when((F.col("__var_resignation_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_resignation_date_msg")))), F.when((F.col("__var_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_id_msg")))), F.when((F.col("__var_doj_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_doj_msg")))), F.when((F.col("__var_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_name_msg")))), F.when((F.col("__var_nbhi_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_nbhi_msg")))), F.when((F.col("__var_status_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_status_msg")))), F.when((F.col("__var_role_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_role_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfvalid_flow3 = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("row26.Full_Name").alias('employe_name'),
     F.col("row26.Employee_Id").alias('employee_code'),
@@ -849,7 +853,11 @@ def sj_tDBInput_15():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row30 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

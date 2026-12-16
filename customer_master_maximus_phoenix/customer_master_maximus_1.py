@@ -978,7 +978,11 @@ def sj_tDBInput_8():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row15 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -1005,7 +1009,11 @@ def sj_tDBInput_9():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row14 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -1093,9 +1101,10 @@ FROM (
     # verify: JSON value typing / null quoting against Talend output (QUOTE_NULL_VALUES=true)
     df_row20 = write_json_field(df_row19, 'root', root_tag='rootTag', remove_root=True, elements=[('CONT_NO', 'CONT_NO', True)], groups=[]).select(['root'])
     # --- tMap tMap_11
-    _m = df_row20.alias('row20')
+    _m = df_row20.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row20')
+    _m = sequence_when(_m, "__seq_rejected_records_rejection_id", 's1', (context.max_rejection_id + 1), 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_rejected_records = _m.select(
-    sequence_col('s1', (context.max_rejection_id + 1), 1).alias('rejection_id'),
+    F.col("__seq_rejected_records_rejection_id").alias('rejection_id'),
     F.lit('MR_MEMBER').alias('source_table'),
     F.lit('CONT_NO').alias('source_field'),
     F.col("row20.root").alias('rejected_record'),
@@ -1137,9 +1146,10 @@ FROM (
     # verify: JSON value typing / null quoting against Talend output (QUOTE_NULL_VALUES=true)
     df_row22 = write_json_field(df_row21, 'root', root_tag='rootTag', remove_root=False, elements=[('CONT_NO', 'CONT_NO', True)], groups=[]).select(['root'])
     # --- tMap tMap_12
-    _m = df_row22.alias('row22')
+    _m = df_row22.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row22')
+    _m = sequence_when(_m, "__seq_copyOfrejected_records_rejection_id", 's1', (context.max_rejection_id + 1), 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_copyOfrejected_records = _m.select(
-    sequence_col('s1', (context.max_rejection_id + 1), 1).alias('rejection_id'),
+    F.col("__seq_copyOfrejected_records_rejection_id").alias('rejection_id'),
     F.lit('MR_MEMBER').alias('source_table'),
     F.lit('CONT_NO').alias('source_field'),
     F.col("row22.root").alias('rejected_record'),

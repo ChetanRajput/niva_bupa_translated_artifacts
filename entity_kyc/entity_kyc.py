@@ -262,7 +262,7 @@ WHERE
 """), ['parameter', 'name'])
     df_row22 = talend_schema(df_row22, [('parameter', 'String'), ('name', 'String')])
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _lk = df_row21.alias('row21')
     _lk = dedupe_lookup(_lk, ['parameter'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row1.KYC_IDENTITY_MASTER")).eqNullSafe(F.col("row21.parameter")), 'left')
@@ -271,7 +271,7 @@ WHERE
     _m = _m.join(_lk, (F.col("row1.KYC_ADDRESS_MASTER")).eqNullSafe(F.col("row22.parameter")), 'left')
     _m = _m.withColumn("__var_customer_id_flg", F.when(ISNULL(F.col("row1.PIVOTAL_ID")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_cont_no_flg", F.when(ISNULL(F.col("row1.CONT_NO")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_aadhar_no_numeric_Flg", _stub("Ee663baea34"))
+    _m = _m.withColumn("__var_aadhar_no_numeric_Flg", F.when(ISNULL(F.col("row1.AADHAR_NO")), F.lit(True)).otherwise(F.when((F.when(F.col("row1.AADHAR_NO").rlike("^[0-9]+$"), F.lit(1)).otherwise(F.lit(0)) == F.lit(1)), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_aadhar_no_msg", F.when((F.col("__var_aadhar_no_numeric_Flg") == F.lit(False)), F.lit('AADHAR_NO')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_customer_msg", F.when((F.col("__var_customer_id_flg") == F.lit(False)), F.lit('PIVOTAL_ID')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_cont_no_msg", F.when((F.col("__var_cont_no_flg") == F.lit(False)), F.lit('CONT_NO')).otherwise(F.lit('')))
@@ -280,7 +280,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(F.when((F.col("__var_identifier2") == F.lit(True)), F.lit('')).otherwise(F.lit(jconcat("KYC_DONE is 'N' and CKYC_NUMBER is null", ' ; '))), F.when((F.col("__var_customer_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_customer_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_cont_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_cont_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_aadhar_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_aadhar_no_msg"), F.lit(' invalid format')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(F.when((F.col("__var_identifier2") == F.lit(True)), F.lit('')).otherwise(F.lit('KYC_DONE ; CKYC_NUMBER')), F.when((F.col("__var_customer_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_customer_msg"))), F.when((F.col("__var_cont_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_cont_no_msg")))), F.when((F.col("__var_aadhar_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_aadhar_no_msg")))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
-    _m = _m.withColumn("__var_rejection_id", _stub("E661cf8ae45"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, ((F.col("__var_identifier") == F.lit(False)) | (F.col("__var_identifier2") == F.lit(False))), F.lit(0))  # Numeric.sequence, row by row
     df_out1 = _m.select(
     F.col("row1.PIVOTAL_ID").alias('customer_id'),
     F.col("row1.CKYC_NUMBER").alias('ckyc_no'),
@@ -674,7 +674,7 @@ WHERE
 """), ['parameter', 'name'])
     df_row18 = talend_schema(df_row18, [('parameter', 'String'), ('name', 'String')])
     # --- tMap tMap_4
-    _m = df_row5.alias('row5')
+    _m = df_row5.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row5')
     _lk = df_row17.alias('row17')
     _lk = dedupe_lookup(_lk, ['parameter'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row5.KYC_IDENTITY_MASTER")).eqNullSafe(F.col("row17.parameter")), 'left')
@@ -686,7 +686,7 @@ WHERE
     _m = _m.join(_lk, (F.col("row5.PIVOTAL_ID")).eqNullSafe(F.col("row19.customer_id")) & (F.col("row5.CONT_NO")).eqNullSafe(F.col("row19.cont_no")), 'left')
     _m = _m.withColumn("__var_customer_id_flg", F.when(ISNULL(F.col("row5.PIVOTAL_ID")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_cont_no_flg", F.when(ISNULL(F.col("row5.CONT_NO")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_aadhar_no_numeric_Flg", _stub("Ee663baea34"))
+    _m = _m.withColumn("__var_aadhar_no_numeric_Flg", F.when(ISNULL(F.col("row5.AADHAR_NO")), F.lit(True)).otherwise(F.when((F.when(F.col("row5.AADHAR_NO").rlike("^[0-9]+$"), F.lit(1)).otherwise(F.lit(0)) == F.lit(1)), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_aadhar_no_msg", F.when((F.col("__var_aadhar_no_numeric_Flg") == F.lit(False)), F.lit('AADHAR_NO')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_customer_msg", F.when((F.col("__var_customer_id_flg") == F.lit(False)), F.lit('PIVOTAL_ID')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_cont_no_msg", F.when((F.col("__var_cont_no_flg") == F.lit(False)), F.lit('CONT_NO')).otherwise(F.lit('')))
@@ -695,9 +695,9 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(F.when((F.col("__var_identifier2") == F.lit(True)), F.lit('')).otherwise(F.lit(jconcat("KYC_DONE is 'N' and CKYC_NUMBER is null", ' ; '))), F.when((F.col("__var_customer_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_customer_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_cont_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_cont_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_aadhar_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_aadhar_no_msg"), F.lit(' invalid format')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(F.when((F.col("__var_identifier2") == F.lit(True)), F.lit('')).otherwise(F.lit('KYC_DONE ; CKYC_NUMBER')), F.when((F.col("__var_customer_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_customer_msg"))), F.when((F.col("__var_cont_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_cont_no_msg")))), F.when((F.col("__var_aadhar_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_aadhar_no_msg")))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
-    _m = _m.withColumn("__var_rejection_id", _stub("E661cf8ae45"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, ((F.col("__var_identifier") == F.lit(False)) | (F.col("__var_identifier2") == F.lit(False))), F.lit(0))  # Numeric.sequence, row by row
     _m = _m.withColumn("__var_var1", F.when(ISNULL(F.col("row19.customer_id")), F.lit(None)).otherwise(F.col("row19.customer_id")))
-    _m = _m.withColumn("__var_var2", F.when(ISNULL(F.col("row19.cont_no").cast("string")), F.lit(None)).otherwise(F.col("row19.cont_no").cast("string")))
+    _m = _m.withColumn("__var_var2", F.when(ISNULL(F.coalesce(F.col("row19.cont_no").cast("string"), F.lit("null"))), F.lit(None)).otherwise(F.coalesce(F.col("row19.cont_no").cast("string"), F.lit("null"))))
     df_out9 = _m.select(
     F.col("row5.PIVOTAL_ID").alias('customer_id'),
     F.col("row5.CKYC_NUMBER").alias('ckyc_no'),
@@ -943,7 +943,11 @@ def sj_tDBInput_6():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row15 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -976,7 +980,11 @@ def sj_tDBInput_7():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row16 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

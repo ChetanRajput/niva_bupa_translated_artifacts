@@ -738,9 +738,10 @@ GROUP BY
     for _k, _v in _res.items():
         globalMap["tDBOutput_1_" + _k] = _v
     # --- tMap tMap_4
-    _m = df_row8.alias('row8')
+    _m = df_row8.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row8')
+    _m = sequence_when(_m, "__seq_rej_uniq_full_rejection_id", 's1', (context.max_rejection_id + 1), 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_rej_uniq_full = _m.select(
-    sequence_col('s1', (context.max_rejection_id + 1), 1).alias('rejection_id'),
+    F.col("__seq_rej_uniq_full_rejection_id").alias('rejection_id'),
     F.lit(context.source_table_name).alias('source_table'),
     F.lit('Claim_ID').alias('source_field'),
     concat_java(concat_java(F.lit('{"claim_id":"'), F.col("row8.Claim_ID")), F.lit('","is duplicate composit key"}')).alias('rejected_record'),
@@ -940,9 +941,10 @@ GROUP BY
     df_row2 = _uniq
     df_row11 = _dups
     # --- tMap tMap_5
-    _m = df_row11.alias('row11')
+    _m = df_row11.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row11')
+    _m = sequence_when(_m, "__seq_copyOfrej_uniq_full_rejection_id", 's1', (context.max_rejection_id + 1), 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_copyOfrej_uniq_full = _m.select(
-    sequence_col('s1', (context.max_rejection_id + 1), 1).alias('rejection_id'),
+    F.col("__seq_copyOfrej_uniq_full_rejection_id").alias('rejection_id'),
     F.lit(context.source_table_name).alias('source_table'),
     F.lit('Claim_ID').alias('source_field'),
     concat_java(concat_java(F.lit('{"claim_id":"'), F.col("row11.Claim_ID")), F.lit('","is duplicate composit key"}')).alias('rejected_record'),

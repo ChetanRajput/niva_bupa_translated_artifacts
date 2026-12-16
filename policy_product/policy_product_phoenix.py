@@ -512,7 +512,11 @@ def sj_tDBInput_8():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row17 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -721,7 +725,7 @@ WHERE
     df_row13 = talend_schema(df_row13, [('policy_number', 'String'), ('application_id', 'String'), ('updated_date_policy_master', 'Date'), ('plan_id', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('cont_no', 'String'), ('cont_yymm', 'String')])
     globalMap["tDBInput_9_NB_LINE"] = df_row13.count()
     # --- tMap tMap_5
-    _m = df_row13.alias('row13')
+    _m = df_row13.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row13')
     _lk = df_mr_contract.alias('mr_contract')
     _lk = dedupe_lookup(_lk, ['CONT_NO', 'CONT_YYMM'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row13.cont_no")).eqNullSafe(F.col("mr_contract.CONT_NO")) & (F.col("row13.cont_yymm")).eqNullSafe(F.col("mr_contract.CONT_YYMM")), 'left')
@@ -737,7 +741,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.lit(' ; '), F.col("__var_policy_number_mess")), F.lit(' is null'))))
     _m = _m.withColumn("__var_flg", F.when(F.col("__var_rejection_reason").contains(F.lit('is null')), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_policy_number_mess")))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_update_incremental = _m.filter(F.col("__var_identifier")).select(
     F.col("row13.policy_number").alias('policy_number'),
     F.col("row13.application_id").alias('application_id'),
@@ -825,7 +829,11 @@ def sj_tDBInput_11():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row15 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -1181,7 +1189,7 @@ LEFT JOIN `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.SY_SYS_CODE AS c
 """), ['CONT_NO', 'PLAN_ID', 'GHPP_GL_PRODUCT', 'PROD_TYPE', 'CARD_TYPE', 'edesc_gl_product', 'edesc_card_type', 'ADULT_COVERED', 'CHILD_COVERED', 'PA_LIMIT', 'PLAN_DESC', 'PLAN_LIMIT', 'CI_LIMIT', 'FLOATER_LIMIT', 'GTRM_FLOATER_CAP', 'PLAN_TYPE', 'FAMILY_FLOATER_IND'])
     df_row22 = talend_schema(df_row22, [('CONT_NO', 'String'), ('PLAN_ID', 'String'), ('GHPP_GL_PRODUCT', 'String'), ('PROD_TYPE', 'String'), ('CARD_TYPE', 'String'), ('edesc_gl_product', 'String'), ('edesc_card_type', 'String'), ('ADULT_COVERED', 'Integer'), ('CHILD_COVERED', 'Integer'), ('PA_LIMIT', 'BigDecimal'), ('PLAN_DESC', 'String'), ('PLAN_LIMIT', 'BigDecimal'), ('CI_LIMIT', 'BigDecimal'), ('FLOATER_LIMIT', 'BigDecimal'), ('GTRM_FLOATER_CAP', 'BigDecimal'), ('PLAN_TYPE', 'String'), ('FAMILY_FLOATER_IND', 'String')])
     # --- tMap tMap_7
-    _m = df_row18.alias('row18')
+    _m = df_row18.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row18')
     _lk = df_row19.alias('row19')
     _lk = dedupe_lookup(_lk, ['CONT_NO', 'CONT_YYMM'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row18.cont_no")).eqNullSafe(F.col("row19.CONT_NO")) & (F.col("row18.cont_yymm")).eqNullSafe(F.col("row19.CONT_YYMM")), 'left')
@@ -1197,7 +1205,7 @@ LEFT JOIN `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.SY_SYS_CODE AS c
     _m = _m.withColumn("__var_rejection_reason", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.lit(' ; '), F.col("__var_policy_number_mess")), F.lit(' is null'))))
     _m = _m.withColumn("__var_flg", F.when(F.col("__var_rejection_reason").contains(F.lit('is null')), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_policy_number_mess")))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfupdate_incremental = _m.filter(F.col("__var_identifier")).select(
     F.col("row18.policy_number").alias('policy_number'),
     F.col("row18.application_id").alias('application_id'),

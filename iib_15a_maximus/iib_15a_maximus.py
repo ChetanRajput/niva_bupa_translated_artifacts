@@ -1043,8 +1043,9 @@ def sj_tDBRow_1():
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1
     # schema log_db resolved at translation time from context.targetdblogschema
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
     run_sql(f"""
-TRUNCATE TABLE   `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.delta_table_name_max}`
+DELETE FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.delta_table_name_max}`
 """)
 
 def sj_tDBRow_2():

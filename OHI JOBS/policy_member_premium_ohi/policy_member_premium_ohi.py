@@ -714,7 +714,7 @@ WITH eldest_member_cte AS (
     ON e.`POLI_ID` = pm.poli_id
   WHERE
     `FIN_BASE`.is_deleted = 'N'
-    AND `FIN_TDPD`.`GENERAL_LEDGER_ACCOUNT` IN ('90191080', '61011010')
+    AND `FIN_TDPD`.`GENERAL_LEDGER_ACCOUNT` IN (90191080, 61011010)
 )
 SELECT
   transaction_id,
@@ -787,7 +787,7 @@ WITH txn_data AS (
   JOIN `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.FIN_TRANS_DETAIL_PROC_DATA_BV AS tdpd
     ON tdpd.`FTDL_ID` = td.`ID` AND tdpd.is_deleted = 'N'
   WHERE
-    ft.is_deleted = 'N' AND tdpd.`GENERAL_LEDGER_ACCOUNT` IN ('90191080', '61011010')
+    ft.is_deleted = 'N' AND tdpd.`GENERAL_LEDGER_ACCOUNT` IN (90191080, 61011010)
 ), flagged_txn AS (
   SELECT
     t.*,
@@ -993,10 +993,10 @@ SELECT
   transaction_id,
   policy_no,
   member_id,
-  SUM(CASE WHEN gl_account IN ('90191080', '61011010') THEN amount ELSE 0 END) AS net_premium,
+  SUM(CASE WHEN gl_account IN (90191080, 61011010) THEN amount ELSE 0 END) AS net_premium,
   CASE
     WHEN BOOL_OR(gl_account = '90191080')
-    THEN SUM(CASE WHEN gl_account IN ('90191080', '61011010') THEN amount ELSE 0 END)
+    THEN SUM(CASE WHEN gl_account IN (90191080, 61011010) THEN amount ELSE 0 END)
     ELSE SUM(CASE WHEN gl_account <> '90191080' THEN amount ELSE 0 END)
   END AS gross_premium
 FROM premium_raw
@@ -1054,7 +1054,7 @@ GROUP BY
     F.col("row1.upd_date_src").alias('upd_date_src'),
     F.col("row1.member_id").alias('membership_id'),
     F.col("row1.member_id").alias('member_no'),
-    F.when((jcompare_col(F.col("row2.member_start_date"), F.col("row2.Policy_START_DATE")) < F.lit(0)), F.col("row2.Policy_START_DATE")).otherwise(F.col("row2.member_start_date")).alias('mbr_risk_startdate'),
+    F.when((compareDate_col(F.col("row2.member_start_date"), F.col("row2.Policy_START_DATE")) < F.lit(0)), F.col("row2.Policy_START_DATE")).otherwise(F.col("row2.member_start_date")).alias('mbr_risk_startdate'),
     F.when(ISNULL(F.col("row2.member_end_date")), F.col("row2.Policy_END_DATE")).otherwise(F.col("row2.member_end_date")).alias('mbr_risk_enddate'),
     F.col("row1.create_date_src").alias('txn_upd_date'),
     F.round((F.when(F.col("row13.net_premium").isNull(), F.lit(Decimal(str(0)))).otherwise(F.col("row13.net_premium")) * F.lit(Decimal(str('0.10')))), 2).alias('risk_premium'),
@@ -1139,7 +1139,7 @@ WITH eldest_member_cte AS (
     ON e.`POLI_ID` = pm.poli_id
   WHERE
     `FIN_BASE`.is_deleted = 'N'
-    AND `FIN_TDPD`.`GENERAL_LEDGER_ACCOUNT` IN ('90191080', '61011010')
+    AND `FIN_TDPD`.`GENERAL_LEDGER_ACCOUNT` IN (90191080, 61011010)
 )
 SELECT
   transaction_id,
@@ -1371,7 +1371,7 @@ WITH txn_data AS (
     ON tdpd.`FTDL_ID` = td.`ID` AND tdpd.is_deleted = 'N'
   WHERE
     ft.is_deleted = 'N'
-    AND tdpd.`GENERAL_LEDGER_ACCOUNT` IN ('90191080', '61011010')
+    AND tdpd.`GENERAL_LEDGER_ACCOUNT` IN (90191080, 61011010)
     AND tpd.`FIN_MESSAGE_ID` IN (
       SELECT
         transaction_id
@@ -1438,10 +1438,10 @@ WITH txn_data AS (
     transaction_id,
     policy_no,
     member_id,
-    SUM(CASE WHEN gl_account IN ('90191080', '61011010') THEN amount ELSE 0 END) AS net_premium,
+    SUM(CASE WHEN gl_account IN (90191080, 61011010) THEN amount ELSE 0 END) AS net_premium,
     CASE
       WHEN BOOL_OR(gl_account = '90191080')
-      THEN SUM(CASE WHEN gl_account IN ('90191080', '61011010') THEN amount ELSE 0 END)
+      THEN SUM(CASE WHEN gl_account IN (90191080, 61011010) THEN amount ELSE 0 END)
       ELSE SUM(CASE WHEN gl_account <> '90191080' THEN amount ELSE 0 END)
     END AS gross_premium
   FROM premium_raw
@@ -1534,7 +1534,7 @@ WHERE
     F.col("row14.upd_date_src").alias('upd_date_src'),
     F.col("row14.member_id").alias('membership_id'),
     F.col("row14.member_id").alias('member_no'),
-    F.when((jcompare_col(F.col("row8.member_start_date"), F.col("row8.Policy_START_DATE")) < F.lit(0)), F.col("row8.Policy_START_DATE")).otherwise(F.col("row8.member_start_date")).alias('mbr_risk_startdate'),
+    F.when((compareDate_col(F.col("row8.member_start_date"), F.col("row8.Policy_START_DATE")) < F.lit(0)), F.col("row8.Policy_START_DATE")).otherwise(F.col("row8.member_start_date")).alias('mbr_risk_startdate'),
     F.when(ISNULL(F.col("row8.member_end_date")), F.col("row8.Policy_END_DATE")).otherwise(F.col("row8.member_end_date")).alias('mbr_risk_enddate'),
     F.col("row14.create_date_src").alias('txn_upd_date'),
     F.round((F.when(F.col("row14.net_premium").isNull(), F.lit(Decimal(str(0)))).otherwise(F.col("row14.net_premium")) * F.lit(Decimal(str('0.10')))), 2).alias('risk_premium'),

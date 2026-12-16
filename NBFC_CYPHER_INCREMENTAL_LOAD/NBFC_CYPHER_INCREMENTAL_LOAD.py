@@ -13,7 +13,7 @@ set_job_timezone()  # IST like Talend (docs/DECISIONS.md D8)
 
 jobName = 'NBFC_CYPHER_INCREMENTAL_LOAD'
 CONTEXT_TYPES = {'sourcedbdatabase': 'String', 'sourcedbmainschema': 'String'}
-CONTEXT_DEFAULTS = {'sourcedbdatabase': None, 'sourcedbmainschema': '"INFINITY"'}  # non-secret values from the Talend context file
+CONTEXT_DEFAULTS = {'sourcedbdatabase': '', 'sourcedbmainschema': '"INFINITY"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -83,8 +83,9 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
     run_sql(f"""
-TRUNCATE TABLE   `nivabupa_{env}_cypher_catalog`.nivabupa_cypher_raw.cypher_merged_tbl_wrk
+DELETE FROM `nivabupa_{env}_cypher_catalog`.nivabupa_cypher_raw.cypher_merged_tbl_wrk
 """)
     sj_tDBRow_1()  # SUBJOB_OK tDBRow_2 -> tDBRow_1
 

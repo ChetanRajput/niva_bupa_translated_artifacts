@@ -397,7 +397,7 @@ WHERE
     df_row1 = talend_schema(df_row1, [('due_policy_number', 'String'), ('due_application_number', 'String'), ('due_application_id', 'String'), ('upsell_eligibility_flag', 'String'), ('offered_gross_premium_one_year', 'String'), ('offered_net_premium_one_year', 'String'), ('offered_gross_premium_three_year', 'String'), ('offered_gross_premium_two_year', 'String'), ('offered_net_premium_three_year', 'String'), ('offered_net_premium_two_year', 'String'), ('offered_upsell_netpremium', 'String'), ('offered_upsell_individual_si', 'String'), ('offered_upsell_floater_si', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replication_date', 'Date')])
     globalMap["tDBInput_3_NB_LINE"] = df_row1.count()
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _lk = df_row18.alias('row18')
     _lk = dedupe_lookup(_lk, ['policy_number'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row1.due_policy_number")).eqNullSafe(F.col("row18.policy_number")), 'left')
@@ -415,7 +415,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_due_policy_number_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_due_policy_number_mess"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_due_application_number_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_due_application_number_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_due_application_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_due_application_id_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_create_datetime_src_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_create_datetime_src_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_upd_datetime_src_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_upd_datetime_src_mess"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when(F.col("__var_rejection_reason").contains(F.lit('is null')), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_due_policy_number_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_due_policy_number_mess")), F.when((F.col("__var_due_application_number_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_due_application_number_mess")))), F.when((F.col("__var_due_application_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_due_application_id_mess")))), F.when((F.col("__var_create_datetime_src_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_create_datetime_src_mess")))), F.when((F.col("__var_upd_datetime_src_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_upd_datetime_src_mess")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_main_flow = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.lit('no').alias('deletion_status'),
     F.lit(context.source_system).alias('source_application'),
@@ -652,7 +652,11 @@ def sj_tDBInput_6():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row14 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

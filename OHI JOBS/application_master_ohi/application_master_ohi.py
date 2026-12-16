@@ -45,37 +45,37 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'environment': 'String',
  'last_load_date_main': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'dbclass': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'enddateload': None,
+ 'dbclass': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'saltkey': None,
- 'startdateload': None,
+ 'saltkey': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
  'toemail': None,
- 'last_load_date': None,
- 'load_from_date': None,
+ 'last_load_date': '',
+ 'load_from_date': '',
  'source_system': 'OHI_POLICY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'OHI_POLICY',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'application_master',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
  'config_file_path': '"/home/nivanewbi/context_ohi_login_data.csv"',
  'environment': 'prod',
- 'last_load_date_main': None}  # non-secret values from the Talend context file
+ 'last_load_date_main': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -722,7 +722,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
   GROUP BY
     `DERIVED_APPLICATION_ID`
 ), `POL_POLICIES_BV_LATEST` AS (
@@ -1232,10 +1232,8 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employee_ma
     F.col("out1.emi_provider_name").alias('emi_provider_name')
 )
     # --- tPostgresqlOutput tDBOutput_2 (application_master)
-    _t = f"nivabupa_{env}_sales_catalog.nivabupa_sales_curated.{context.target_table_name}"
-    _res = write_delta(df_out2.select(F.col("application_id").alias("application_id"), F.col("application_number").alias("application_number"), F.col("application_form_id").alias("application_form_id"), F.col("i_branch_code").alias("i_branch_code"), F.col("i_branch_name").alias("i_branch_name"), F.col("application_logged_date").alias("application_logged_date"), F.col("application_status").alias("application_status"), F.col("application_cancellation_date").alias("application_cancellation_date"), F.col("master_policynumber").alias("master_policynumber"), F.col("epolicy_consent").alias("epolicy_consent"), F.col("port_flag").alias("port_flag"), F.col("policy_nol").alias("policy_nol"), F.col("upd_datetime_src").alias("upd_datetime_src"), F.col("create_datetime_src").alias("create_datetime_src"), F.col("policy_number").alias("policy_number"), F.col("stp_nstp").alias("stp_nstp"), F.col("agent_code").alias("agent_code"), F.col("agent_name").alias("agent_name"), F.col("employee_code").alias("employee_code"), F.col("e_branch_code").alias("e_branch_code"), F.col("sp_code").alias("sp_code"), F.col("partner_fls").alias("partner_fls"), F.col("si_type").alias("si_type"), F.col("customer_id").alias("customer_id"), F.col("proposer_name").alias("proposer_name"), F.col("partner_id").alias("partner_id"), F.col("application_si").alias("application_si"), F.col("logical_unit_code").alias("logical_unit_code"), F.col("channel_name").alias("channel_name"), F.col("sub_channel_name").alias("sub_channel_name"), F.col("agent_channel").alias("agent_channel"), F.col("prev_insurer_name").alias("prev_insurer_name"), F.col("first_policy_start_date").alias("first_policy_start_date"), F.col("policy_issuance_date").alias("policy_issuance_date"), F.col("business_model").alias("business_model"), F.col("product_type").alias("product_type"), F.col("plan_id").alias("plan_id"), F.col("created_date").alias("created_date"), F.col("updated_date").alias("updated_date"), F.col("source_application").alias("source_application"), F.col("deletion_status").alias("deletion_status"), F.col("source_system").alias("source_system"), F.col("business_type").alias("business_type"), F.col("gross_premium").alias("gross_premium"), F.col("net_premium").alias("net_premium"), F.col("app_inward_date").alias("app_inward_date"), F.col("customer_signed_date").alias("customer_signed_date"), F.col("customer_account_no").alias("customer_account_no"), F.col("instrument_no").alias("instrument_no"), F.col("instrument_bank_account_no").alias("instrument_bank_account_no"), F.col("discrepant_flag").alias("discrepant_flag"), F.col("product_name").alias("product_name"), F.col("replicationdatetime").alias("replicationdatetime"), F.col("sourcing_segment_name").alias("sourcing_segment_name"), F.col("sourcing_sub_segment_name").alias("sourcing_sub_segment_name"), F.col("last_updated_date_and_time").alias("last_updated_date_and_time"), F.col("sourcing_premium_amount").alias("sourcing_premium_amount"), F.col("payment_amount").alias("payment_amount"), F.col("total_prem_inc_ped").alias("total_prem_inc_ped"), F.col("final_premium_amount").alias("final_premium_amount"), F.col("day_1_ped_loading_amount").alias("day_1_ped_loading_amount"), F.col("RENEWAL_VERSION").alias("RENEWAL_VERSION"), F.col("business_type_1").alias("business_type_1"), F.col("emi_provider_name").alias("emi_provider_name")), _t, 'INSERT')
-    for _k, _v in _res.items():
-        globalMap["tDBOutput_2_" + _k] = _v
+    # @@STUB:N401cbd81b7@@ component: the INSERT names column business_type twice (Postgres rejects that: the Talend job fails here too)
+    raise NotImplementedError("N401cbd81b7: tPostgresqlOutput tDBOutput_2, see todo.json")
 
 def sj_tDBInput_14():
     """Talend subjob starting at tDBInput_14."""
@@ -1259,7 +1257,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
   GROUP BY
     `DERIVED_APPLICATION_ID`
 ), `POL_POLICIES_BV_LATEST` AS (
@@ -2514,7 +2512,7 @@ WITH `POL_POLICIES_DERIVED` AS (
       MIN(d.`VERSION`) OVER (PARTITION BY d.`DERIVED_APPLICATION_ID`) AS `MIN_VERSION`
     FROM `POL_POLICIES_DERIVED` AS d
     WHERE
-      NOT CAST(d.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+      NOT CAST(d.`APPLICATION_ID` AS STRING) IN (99999999999999)
   ) AS x
   WHERE
     x.`VERSION` = x.`MIN_VERSION`

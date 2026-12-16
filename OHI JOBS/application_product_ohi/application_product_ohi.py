@@ -523,8 +523,7 @@ FROM (
     ) AS `RN`
   FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICIES_BV AS P
   WHERE
-    P.is_deleted = 'N'
-    AND NOT CAST(P.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    P.is_deleted = 'N' AND NOT CAST(P.`APPLICATION_ID` AS STRING) IN (99999999999999)
 ) AS `AB`
 WHERE
   `RN` = 1
@@ -556,7 +555,23 @@ SELECT
   a.`POLI_ID`,
   b.`DATE_OF_BIRTH`,
   c.`START_DATE`,
-  EXTRACT(YEAR FROM AGE(c.`START_DATE`, b.`DATE_OF_BIRTH`)) AS proposor_age
+  (
+    CASE
+      WHEN c.`START_DATE` >= b.`DATE_OF_BIRTH`
+      THEN YEAR(c.`START_DATE`) - YEAR(b.`DATE_OF_BIRTH`) - CASE
+        WHEN DATE_FORMAT(c.`START_DATE`, 'MMddHHmmss') < DATE_FORMAT(b.`DATE_OF_BIRTH`, 'MMddHHmmss')
+        THEN 1
+        ELSE 0
+      END
+      ELSE -(
+        YEAR(b.`DATE_OF_BIRTH`) - YEAR(c.`START_DATE`) - CASE
+          WHEN DATE_FORMAT(b.`DATE_OF_BIRTH`, 'MMddHHmmss') < DATE_FORMAT(c.`START_DATE`, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+      )
+    END
+  ) AS proposor_age
 FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICYHOLDERS_BV AS a
 LEFT JOIN `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.REL_RELATIONS_BV AS b
   ON a.`RELA_ID_PERS` = b.`ID` AND b.is_deleted = 'N'
@@ -1033,7 +1048,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
   GROUP BY
     `DERIVED_APPLICATION_ID`
 )
@@ -1057,7 +1072,7 @@ INNER JOIN `POL_POLICIES_BASE` AS BASE
 INNER JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.ohi_application_product_incremental_id AS b
   ON P.`ID` = b.base_id
 WHERE
-  NOT CAST(P.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+  NOT CAST(P.`APPLICATION_ID` AS STRING) IN (99999999999999)
 """), ['ID', 'CODE', 'application_id', 'application_number', 'product_desc', 'payment_frequency', 'policy_tenure', 'create_datetime_src', 'upd_datetime_src', 'si_mandate', 'room_rent', 'RENEWAL_VERSION', 'RN'])
     df_row12 = talend_schema(df_row12, [('ID', 'BigDecimal'), ('CODE', 'BigDecimal'), ('application_id', 'String'), ('application_number', 'String'), ('product_desc', 'String'), ('payment_frequency', 'String'), ('policy_tenure', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('si_mandate', 'String'), ('room_rent', 'String'), ('RENEWAL_VERSION', 'BigDecimal'), ('RN', 'Integer')])
     # --- tPostgresqlInput tDBInput_8 (proposor_age)
@@ -1092,7 +1107,23 @@ SELECT
   a.`POLI_ID`,
   b.`DATE_OF_BIRTH`,
   c.`START_DATE`,
-  EXTRACT(YEAR FROM AGE(c.`START_DATE`, b.`DATE_OF_BIRTH`)) AS proposor_age
+  (
+    CASE
+      WHEN c.`START_DATE` >= b.`DATE_OF_BIRTH`
+      THEN YEAR(c.`START_DATE`) - YEAR(b.`DATE_OF_BIRTH`) - CASE
+        WHEN DATE_FORMAT(c.`START_DATE`, 'MMddHHmmss') < DATE_FORMAT(b.`DATE_OF_BIRTH`, 'MMddHHmmss')
+        THEN 1
+        ELSE 0
+      END
+      ELSE -(
+        YEAR(b.`DATE_OF_BIRTH`) - YEAR(c.`START_DATE`) - CASE
+          WHEN DATE_FORMAT(b.`DATE_OF_BIRTH`, 'MMddHHmmss') < DATE_FORMAT(c.`START_DATE`, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+      )
+    END
+  ) AS proposor_age
 FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICYHOLDERS_BV AS a
 LEFT JOIN `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.REL_RELATIONS_BV AS b
   ON a.`RELA_ID_PERS` = b.`ID` AND b.is_deleted = 'N'

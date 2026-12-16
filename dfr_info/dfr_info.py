@@ -723,7 +723,7 @@ INNER JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.delta
     F.col("row2.PLAN_DESC").alias('Due_Product_Name_Desc'),
     F.col("row2.PLAN_ID").alias('Due_Plan_ID'),
     F.col("row2.PROD_TYPE").alias('Due_Product_Code'),
-    _stub("E3480634ca5").alias('Due_Policy_Tenure'),
+    F.when(F.coalesce(F.col("row2.BILL_CYCLE") == F.lit('Yearly'), F.lit(False)), F.lit(12)).otherwise(F.when(F.col("row2.BILL_CYCLE").endswith(F.lit('Yrs')), (F.col("row2.BILL_CYCLE").substr((F.lit(0)) + 1, ((F.call_function("instr", F.col("row2.BILL_CYCLE"), F.lit('Yrs')) - 1)) - (F.lit(0))).cast("int") * F.lit(12))).otherwise(F.lit(None))).alias('Due_Policy_Tenure'),
     F.col("row2.INTERMEDIARY").alias('Due_Agent_Channel'),
     F.when((~ISNULL(F.col("row2.SG_SI_PREMIUM"))), F.col("row2.SG_SI_PREMIUM").cast("decimal(38,10)")).otherwise(F.lit(None)).alias('Due_safe_gaurd_premium'),
     F.when(((~ISNULL(F.col("row2.GROSS_PREM"))) & (~(F.length(F.col("row2.GROSS_PREM")) == 0))), F.col("row2.GROSS_PREM").cast("decimal(38,10)")).otherwise(F.lit(None)).alias('Due_Policy_GWP'),
@@ -763,7 +763,7 @@ INNER JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.delta
     F.col("row2.online_staff_gross_premium").alias('online_staff_gross_premium')
 )
     # --- tMap tMap_5
-    _m = df_main.alias('main')
+    _m = df_main.withColumn("__flow_order", F.monotonically_increasing_id()).alias('main')
     _m = _m.withColumn("__var_Due_Policy_number", F.when(ISNULL(F.col("main.Due_Policy_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_Upd_DateTime_Src", F.when(ISNULL(F.col("main.Upd_DateTime_Src")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_Due_Policy_number_msg", F.when((F.col("__var_Due_Policy_number") == F.lit(False)), F.lit('Due_Policy_number')).otherwise(F.lit('')))
@@ -772,7 +772,7 @@ INNER JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.delta
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_Due_Policy_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_Due_Policy_number_msg"), F.lit(' is null ; '))), F.when((F.col("__var_Upd_DateTime_Src_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_Upd_DateTime_Src_msg"), F.lit(' is null ; ')))))
     _m = _m.withColumn("__var_flag", F.when(F.col("__var_rejection_reason").contains(F.lit('is null')), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_Due_Policy_number_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_Due_Policy_number_msg")), F.when((F.col("__var_Upd_DateTime_Src_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_Upd_DateTime_Src_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_inc_target = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("main.Due_Application_Number").alias('due_application_number'),
     F.col("main.Due_Application_ID").alias('due_application_id'),
@@ -1401,7 +1401,7 @@ WHERE
     F.col("row23.PLAN_DESC").alias('Due_Product_Name_Desc'),
     F.col("row23.PLAN_ID").alias('Due_Plan_ID'),
     F.col("row23.PROD_TYPE").alias('Due_Product_Code'),
-    _stub("E3480634ca5").alias('Due_Policy_Tenure'),
+    F.when(F.coalesce(F.col("row23.BILL_CYCLE") == F.lit('Yearly'), F.lit(False)), F.lit(12)).otherwise(F.when(F.col("row23.BILL_CYCLE").endswith(F.lit('Yrs')), (F.col("row23.BILL_CYCLE").substr((F.lit(0)) + 1, ((F.call_function("instr", F.col("row23.BILL_CYCLE"), F.lit('Yrs')) - 1)) - (F.lit(0))).cast("int") * F.lit(12))).otherwise(F.lit(None))).alias('Due_Policy_Tenure'),
     F.col("row23.INTERMEDIARY").alias('Due_Agent_Channel'),
     F.when((~ISNULL(F.col("row23.SG_SI_PREMIUM"))), F.col("row23.SG_SI_PREMIUM").cast("decimal(38,10)")).otherwise(F.lit(None)).alias('Due_safe_gaurd_premium'),
     F.when(((~ISNULL(F.col("row23.GROSS_PREM"))) & (~(F.length(F.col("row23.GROSS_PREM")) == 0))), F.col("row23.GROSS_PREM").cast("decimal(38,10)")).otherwise(F.lit(None)).alias('Due_Policy_GWP'),

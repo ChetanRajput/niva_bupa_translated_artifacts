@@ -511,7 +511,7 @@ def sj_tJava_9():
 
 def main():
     _failed = []
-    for _sj in (sj_tPrejob_1, sj_tJava_8, sj_tJava_6, ):
+    for _sj in (sj_tPrejob_1, sj_tJava_6, sj_tJava_8, ):
         try:
             _sj()
         except Exception as _exc:

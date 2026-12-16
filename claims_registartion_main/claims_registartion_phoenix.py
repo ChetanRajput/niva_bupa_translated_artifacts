@@ -590,7 +590,7 @@ LEFT JOIN `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.SY_SYS_CODE AS C
     F.col("DB_DISABILITY.EDESC").alias('icd_description'),
     F.col("CL_CLAIM_TRACKER.CLAIMED_AMOUNT").alias('claimed_amount'),
     F.col("CL_CLM_TXN_VOU.CONT_NO").alias('cont_no'),
-    F.col("CL_CLM_TXN_VOU.PREAUTH_ID").cast("string").alias('preauth_id'),
+    F.coalesce(F.col("CL_CLM_TXN_VOU.PREAUTH_ID").cast("string"), F.lit("null")).alias('preauth_id'),
     F.col("CL_CLM_TXN_VOU.SUBMIT_BY").alias('cashless_flag'),
     F.lit(None).alias('lob'),
     F.col("CL_CLM_TXN_VOU.MAIN_CLAIM_NO").alias('main_claim_number'),
@@ -655,9 +655,10 @@ LEFT JOIN `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.SY_SYS_CODE AS C
     for _k, _v in _res.items():
         globalMap["tDBOutput_10_" + _k] = _v
     # --- tMap tMap_4
-    _m = df_row2.alias('row2')
+    _m = df_row2.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row2')
+    _m = sequence_when(_m, "__seq_rej_uniq_full_rejection_id", 's1', (context.max_rejection_id + 1), 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_rej_uniq_full = _m.select(
-    sequence_col('s1', (context.max_rejection_id + 1), 1).alias('rejection_id'),
+    F.col("__seq_rej_uniq_full_rejection_id").alias('rejection_id'),
     F.lit(context.source_table_name).alias('source_table'),
     F.lit('claim_id ').alias('source_field'),
     concat_java(concat_java(concat_java(concat_java(F.lit('{"claim_id":"'), F.col("row2.claim_id")), F.lit('","source_application ":"')), F.col("row2.source_application")), F.lit('","is duplicate composit key"}')).alias('rejected_record'),

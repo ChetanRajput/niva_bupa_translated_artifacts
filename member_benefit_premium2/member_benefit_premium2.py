@@ -219,8 +219,59 @@ def sj_tDBInput_11():
     """Talend subjob starting at tDBInput_11."""
     globalMap["__current_component"] = 'tDBInput_11'
     # --- tPostgresqlInput tDBInput_11 (maximus)
-    # @@STUB:Sc83fc5cb5a@@ sql: sql parse: Error tokenizing '_NUMBER
-    raise NotImplementedError("Sc83fc5cb5a: tPostgresqlInput tDBInput_11, see todo.json")
+    # schema MAXIMUS resolved at translation time from context.sourcedbmainschema
+    # schema MAXIMUS resolved at translation time from context.sourcedbmainschema
+    df_row4 = by_position(read_sql(f"""
+WITH SummaryData AS (
+  SELECT
+    `CONT_NO`,
+    `CONT_YYMM`,
+    'NA' AS transaction_id,
+    `MBR_NO` AS member_no,
+    `SEQ_NO` AS seq_no,
+    `BENEFIT` AS benefit_code,
+    SUM({pg_quoted_idents(('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row10.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row10.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row10.parameter')) else jconcat(jconcat('"', globalMap.get('row10.parameter')), '"')))))}) AS AMT,
+    MIN(`CRT_DATE`) AS MIN_CRT_DATE,
+    MIN(`UPD_DATE`) AS MIN_UPD_DATE,
+    MIN(`REPLICATIONDATETIME`) AS MIN_REPLICATIONDATETIME
+  FROM `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.BF_MBR_WRITTEN_UNNAMED
+  WHERE
+    (
+      {pg_quoted_idents(('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row10.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row10.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row10.parameter')) else jconcat(jconcat('"', globalMap.get('row10.parameter')), '"')))))}
+    ) <> 0 AND (
+      {pg_quoted_idents(('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row10.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row10.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row10.parameter')) else jconcat(jconcat('"', globalMap.get('row10.parameter')), '"')))))}
+    ) IS NOT NULL AND `CRT_DATE` >= '2020-04-01'
+  GROUP BY
+    `CONT_NO`,
+    `CONT_YYMM`,
+    transaction_id,
+    `MBR_NO`,
+    `SEQ_NO`,
+    `BENEFIT`
+)
+/* SELECT * from SummaryData */
+SELECT
+  SD.`CONT_NO`,
+  SD.`CONT_YYMM`, /* SD.\"DOC_NO\", */
+  SD.transaction_id,
+  SD.member_no,
+  SD.seq_no,
+  SD.benefit_code,
+  '{globalMap.get('row10.name')}' AS NAME,
+  SD.AMT,
+  SD.MIN_CRT_DATE,
+  SD.MIN_UPD_DATE,
+  SD.MIN_REPLICATIONDATETIME,
+  CONCAT(
+    COALESCE(SD.`CONT_NO`, ''),
+    COALESCE(LEFT(SD.`CONT_YYMM`, 4), ''),
+    COALESCE(MR.`RENEW_YEAR_NO`, '')
+  ) AS POLICY_NUMBER
+FROM SummaryData AS SD
+JOIN `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.MR_CONTRACT AS MR
+  ON SD.`CONT_NO` = MR.`CONT_NO` AND SD.`CONT_YYMM` = MR.`CONT_YYMM` /* LIMIT 5 */
+"""), ['CONT_NO', 'CONT_YYMM', 'transaction_id', 'member_no', 'seq_no', 'benefit_code', 'NAME', 'AMT', 'MIN_CRT_DATE', 'MIN_UPD_DATE', 'MIN_REPLICATIONDATETIME', 'POLICY_NUMBER'])
+    df_row4 = talend_schema(df_row4, [('CONT_NO', 'String'), ('CONT_YYMM', 'String'), ('transaction_id', 'String'), ('member_no', 'String'), ('seq_no', 'Integer'), ('benefit_code', 'String'), ('NAME', 'String'), ('AMT', 'BigDecimal'), ('MIN_CRT_DATE', 'Date'), ('MIN_UPD_DATE', 'Date'), ('MIN_REPLICATIONDATETIME', 'Date'), ('POLICY_NUMBER', 'String')])
     # --- tHashOutput tHashOutput_1
     hash_put('tHashOutput_1', df_row4, append=True)
 
@@ -513,7 +564,7 @@ def sj_tHashInput_1():
     # --- tHashInput tHashInput_1
     df_row29 = hash_get('tHashOutput_1')
     # --- tMap tMap_2
-    _m = df_row29.alias('row29')
+    _m = df_row29.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row29')
     _m = _m.withColumn("__var_doc_no_flg", F.when(ISNULL(F.col("row29.transaction_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_policy_no_flg", F.when(ISNULL(F.col("row29.POLICY_NUMBER")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_min_crt_date_flg", F.when(ISNULL(F.col("row29.MIN_CRT_DATE")), F.lit(False)).otherwise(F.lit(True)))
@@ -527,7 +578,7 @@ def sj_tHashInput_1():
     _m = _m.withColumn("__var_identifier", F.when((((((F.col("__var_doc_no_flg") == F.lit(True)) & (F.col("__var_policy_no_flg") == F.lit(True))) & (F.col("__var_min_crt_date_flg") == F.lit(True))) & (F.col("__var_benefit_name_flg") == F.lit(True))) & (F.col("__var_benefit_premium_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doc_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_min_crt_date_msg"), F.lit(' is null')))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_premium_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doc_no_msg")), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_msg")))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_min_crt_date_msg")))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_name_msg")))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_premium_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out2 = _m.filter(F.col("__var_identifier")).select(
     F.col("row29.POLICY_NUMBER").alias('policy_number'),
     F.lit('NA').alias('benefit_code'),
@@ -657,7 +708,7 @@ def sj_tHashInput_2():
     # --- tHashInput tHashInput_2
     df_row2 = hash_get('tHashOutput_2')
     # --- tMap tMap_1
-    _m = df_row2.alias('row2')
+    _m = df_row2.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row2')
     _m = _m.withColumn("__var_doc_no_flg", F.when(ISNULL(F.col("row2.transaction_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_policy_no_flg", F.when(ISNULL(F.col("row2.POLICY_NUMBER")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_min_crt_date_flg", F.when(ISNULL(F.col("row2.MIN_CRT_DATE")), F.lit(False)).otherwise(F.lit(True)))
@@ -671,7 +722,7 @@ def sj_tHashInput_2():
     _m = _m.withColumn("__var_identifier", F.when((((((F.col("__var_doc_no_flg") == F.lit(True)) & (F.col("__var_policy_no_flg") == F.lit(True))) & (F.col("__var_min_crt_date_flg") == F.lit(True))) & (F.col("__var_benefit_name_flg") == F.lit(True))) & (F.col("__var_benefit_premium_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doc_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_min_crt_date_msg"), F.lit(' is null')))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_premium_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doc_no_msg")), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_msg")))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_min_crt_date_msg")))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_name_msg")))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_premium_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfout2 = _m.filter(F.col("__var_identifier")).select(
     F.col("row2.POLICY_NUMBER").alias('policy_number'),
     F.lit('NA').alias('benefit_code'),
@@ -740,16 +791,16 @@ WITH SummaryData AS (
     `MBR_NO` AS member_no,
     `SEQ_NO` AS seq_no,
     `BENEFIT` AS benefit_code,
-    SUM({('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row8.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row8.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row8.parameter')) else jconcat(jconcat('"', globalMap.get('row8.parameter')), '"'))))}) AS AMT,
+    SUM({pg_quoted_idents(('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row8.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row8.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row8.parameter')) else jconcat(jconcat('"', globalMap.get('row8.parameter')), '"')))))}) AS AMT,
     MIN(`CRT_DATE`) AS MIN_CRT_DATE,
     MIN(`UPD_DATE`) AS MIN_UPD_DATE,
     MIN(`REPLICATIONDATETIME`) AS MIN_REPLICATIONDATETIME
   FROM `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.BF_MBR_WRITTEN_UNNAMED
   WHERE
     (
-      {('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row8.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row8.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row8.parameter')) else jconcat(jconcat('"', globalMap.get('row8.parameter')), '"'))))}
+      {pg_quoted_idents(('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row8.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row8.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row8.parameter')) else jconcat(jconcat('"', globalMap.get('row8.parameter')), '"')))))}
     ) <> 0 AND (
-      {('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row8.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row8.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row8.parameter')) else jconcat(jconcat('"', globalMap.get('row8.parameter')), '"'))))}
+      {pg_quoted_idents(('("BH_40" + "BH_41" + "BH_42" + "BH_43" + "BH_44" + "BH_45" + "BH_46" + "BH_47" + "BH_48" + "BH_49")' if jequals('BH_40 + BH_41 + BH_42+ BH_43 + BH_44 + BH_45 + BH_46 + BH_47 + BH_48 + BH_49', globalMap.get('row8.parameter')) else ('("BH_02" + "BH_03" + "BH_04" + "BH_05" + "BH_06" + "BH_07" + "BH_08" + "BH_09" + "BH_10" + "BH_11")' if jequals('SUM OF  BH_02 TO BH_11', globalMap.get('row8.parameter')) else (jconcat('("BH_12" + "BH_13" + "BH_14" + "BH_15" + "BH_16" + "BH_17" + "BH_18" + "BH_19" + "BH_20" + "BH_21" + ', '"BH_22" + "BH_23" + "BH_24" + "BH_25" + "BH_26" + "BH_27" + "BH_28" + "BH_29" + "BH_30" + "BH_31" + "BH_32")') if jequals('SUM OF BH_12 TO BH_32', globalMap.get('row8.parameter')) else jconcat(jconcat('"', globalMap.get('row8.parameter')), '"')))))}
     ) IS NOT NULL AND `UPD_DATE` > '{context.last_load_date}'
   GROUP BY
     `CONT_NO`,

@@ -32,7 +32,7 @@ CONTEXT_DEFAULTS = {'sub_url': '"dabf8b86-cf6a-42b5-bf11-476df2d00aef"',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
- 'label_name': None,
+ 'label_name': '',
  'control_table': 'control_prod',
  'config_file_path': '"/home/nivanewbi/context_qlik_api_call.csv"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)

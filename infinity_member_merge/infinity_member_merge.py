@@ -39,21 +39,21 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'rejected_count': 'Integer',
  'config_file_path': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '2020-03-31 00:00:00',
  'source_system': 'INFINITY',
- 'source_system2': None,
- 'source_table_name': None,
+ 'source_system2': '',
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
- 'sourcedbmainschema2': None,
- 'startdateload': None,
+ 'sourcedbmainschema2': '',
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'infinity_member_merged_table',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -61,7 +61,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'config_file_path': '"/home/nivanewbi/infinity_member.txt"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
@@ -93,22 +93,49 @@ def sj_tParallelize_1():
     # --- tParallelize tParallelize_1
     # tParallelize tParallelize_1: nothing to do on Databricks (Delta, no connections)
     pass
-    sj_tJava_9()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_1()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_2()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_5()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_6()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_7()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_8()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_4()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_3()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
+    try:
+        sj_tJava_9()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_9', _branch_exc)
+    try:
+        sj_tJava_1()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_1', _branch_exc)
+    try:
+        sj_tJava_2()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_2', _branch_exc)
+    try:
+        sj_tJava_5()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_5', _branch_exc)
+    try:
+        sj_tJava_6()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_6', _branch_exc)
+    try:
+        sj_tJava_7()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_7', _branch_exc)
+    try:
+        sj_tJava_8()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_8', _branch_exc)
+    try:
+        sj_tJava_4()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_4', _branch_exc)
+    try:
+        sj_tJava_3()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_3', _branch_exc)
 
 def sj_tRunJob_1():
     """Talend subjob starting at tRunJob_1."""
     globalMap["__current_component"] = 'tRunJob_1'
     try:
         # --- tRunJob tRunJob_1
-        run_child_job('./infinity_member_corporatesalary', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_corporatesalary', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_1()  # COMPONENT_ERROR tRunJob_1 -> tDie_1
@@ -119,7 +146,7 @@ def sj_tRunJob_2():
     globalMap["__current_component"] = 'tRunJob_2'
     try:
         # --- tRunJob tRunJob_2
-        run_child_job('./infinity_member_hsl', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_hsl', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_2()  # COMPONENT_ERROR tRunJob_2 -> tDie_2
@@ -155,7 +182,7 @@ def sj_tRunJob_3():
     globalMap["__current_component"] = 'tRunJob_3'
     try:
         # --- tRunJob tRunJob_3
-        run_child_job('./infinity_member_axis', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_axis', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_3()  # COMPONENT_ERROR tRunJob_3 -> tDie_3
@@ -166,7 +193,7 @@ def sj_tRunJob_4():
     globalMap["__current_component"] = 'tRunJob_4'
     try:
         # --- tRunJob tRunJob_4
-        run_child_job('./infinity_member_BFL', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_BFL', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_4()  # COMPONENT_ERROR tRunJob_4 -> tDie_4
@@ -177,7 +204,7 @@ def sj_tRunJob_5():
     globalMap["__current_component"] = 'tRunJob_5'
     try:
         # --- tRunJob tRunJob_5
-        run_child_job('./infinity_member_BOB', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_BOB', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_5()  # COMPONENT_ERROR tRunJob_5 -> tDie_5
@@ -188,7 +215,7 @@ def sj_tRunJob_12():
     globalMap["__current_component"] = 'tRunJob_12'
     try:
         # --- tRunJob tRunJob_12
-        run_child_job('./infinity_member_IDBI', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_IDBI', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_7()  # COMPONENT_ERROR tRunJob_12 -> tDie_7
@@ -199,7 +226,7 @@ def sj_tRunJob_14():
     globalMap["__current_component"] = 'tRunJob_14'
     try:
         # --- tRunJob tRunJob_14
-        run_child_job('./infinity_member_INDIANBANK', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_INDIANBANK', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_8()  # COMPONENT_ERROR tRunJob_14 -> tDie_8
@@ -210,7 +237,7 @@ def sj_tRunJob_27():
     globalMap["__current_component"] = 'tRunJob_27'
     try:
         # --- tRunJob tRunJob_27
-        run_child_job('./infinity_member_MOBIKWIK', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_MOBIKWIK', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_6()  # COMPONENT_ERROR tRunJob_27 -> tDie_6
@@ -299,7 +326,7 @@ def sj_tRunJob_6():
     globalMap["__current_component"] = 'tRunJob_6'
     try:
         # --- tRunJob tRunJob_6
-        run_child_job('./infinity_member_IOB', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./infinity_member_IOB', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_9()  # COMPONENT_ERROR tRunJob_6 -> tDie_9

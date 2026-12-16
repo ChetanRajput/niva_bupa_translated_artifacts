@@ -581,7 +581,7 @@ SELECT
   `MR_CONTRACT`.`TERM_REASON`,
   `MR_CONTRACT`.`CONT_NO` || SUBSTRING(`MR_CONTRACT`.`CONT_YYMM`, 1, 4) || `MR_CONTRACT`.`RENEW_YEAR_NO` AS concat_key,
   CASE
-    WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IN ('2', '4')
+    WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IN (2, 4)
     THEN 'B2O'
     WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IS NULL
     THEN 'B2B'
@@ -708,7 +708,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.agent_maste
     _m = _m.join(_lk, (F.when(ISNULL(F.col("row1.AGT_BRK_CODE")), F.lit('')).otherwise(F.col("row1.AGT_BRK_CODE"))).eqNullSafe(F.col("excel.agent_code")), 'left')
     _lk = df_channel_master_f.alias('channel_master_f')
     _lk = dedupe_lookup(_lk, ['sub_channel_id'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (_stub("Eac18de5742")).eqNullSafe(F.col("channel_master_f.sub_channel_id")), 'left')
+    _m = _m.join(_lk, (F.when(((~ISNULL(F.col("excel.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("excel.sub_channel_id"), F.lit(False)))), F.when(F.col("excel.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("excel.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("excel.sub_channel_id"))).otherwise(F.when(((F.col("row1.AGT_BRK_CHANNEL").isNotNull() & (F.length(TRIM(F.col("row1.AGT_BRK_CHANNEL"))) != F.lit(0))) & (ISNULL(F.col("row2.agent_supervisor")) | F.coalesce(F.lit('') == F.col("row2.agent_supervisor"), F.lit(False)))), F.when(F.col("row1.AGT_BRK_CHANNEL").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row1.AGT_BRK_CHANNEL"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row1.AGT_BRK_CHANNEL"))).otherwise(F.when(((~ISNULL(F.col("employee_master_f.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("employee_master_f.sub_channel_id"), F.lit(False)))), F.when(F.col("employee_master_f.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("employee_master_f.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("employee_master_f.sub_channel_id"))).otherwise(F.lit(None))))).eqNullSafe(F.col("channel_master_f.sub_channel_id")), 'left')
     _lk = df_row22.alias('row22')
     _lk = dedupe_lookup(_lk, ['cont_no', 'renew_year_no'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row1.CONT_NO")).eqNullSafe(F.col("row22.cont_no")) & (F.col("row1.renew_year_no_upd")).eqNullSafe(F.col("row22.renew_year_no")), 'left')
@@ -717,7 +717,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.agent_maste
     _m = _m.join(_lk, (F.col("row1.CONT_NO")).eqNullSafe(F.col("row23.cont_no")), 'left')
     _lk = df_row27.alias('row27')
     _lk = dedupe_lookup(_lk, ['sub_channel_id'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (_stub("Eae94250330")).eqNullSafe(F.col("row27.sub_channel_id")), 'left')
+    _m = _m.join(_lk, (F.when((F.col("row1.AGT_BRK_CHANNEL").isNotNull() & (F.length(TRIM(F.col("row1.AGT_BRK_CHANNEL"))) != F.lit(0))), F.when(F.col("row1.AGT_BRK_CHANNEL").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row1.AGT_BRK_CHANNEL"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row1.AGT_BRK_CHANNEL"))).otherwise(F.col("row1.AGT_BRK_CHANNEL"))).eqNullSafe(F.col("row27.sub_channel_id")), 'left')
     _m = _m.withColumn("__var_policy_status_s157", F.when((~ISNULL(F.col("row1.STATUS"))), F.when(F.coalesce(F.col("row1.STATUS") == F.lit('A'), F.lit(False)), F.lit('Active')).otherwise(F.when(F.col("row1.STATUS").isNull(), F.lit('Active')).otherwise(F.when(F.coalesce(F.col("row1.STATUS") == F.lit('T'), F.lit(False)), F.lit('Cancelled')).otherwise(F.when(F.coalesce(F.col("row1.STATUS") == F.lit('I'), F.lit(False)), F.lit('Inactive')).otherwise(F.lit('')))))).otherwise(F.lit('Active')))
     _m = _m.withColumn("__var_business_type_s005", F.when((F.col("row1.RENEW_YEAR_NO").isNotNull() | (~F.coalesce(F.lit('') == F.col("row1.RENEW_YEAR_NO"), F.lit(False)))), F.when(F.coalesce(F.lit('00') == F.col("row1.RENEW_YEAR_NO"), F.lit(False)), F.lit('NEW')).otherwise(F.lit('RENEWAL'))).otherwise(F.lit('RENEWAL')))
     _m = _m.withColumn("__var_policy_issuance_date_s153", F.when(F.col("row7.transaction_date").isNotNull(), formatDate('yyyy-MM-dd HH:mm:ss', F.col("row7.transaction_date"))).otherwise(F.lit(None)))
@@ -1127,7 +1127,7 @@ SELECT
   `MR_CONTRACT`.`TERM_REASON`,
   `MR_CONTRACT`.`CONT_NO` || SUBSTRING(`MR_CONTRACT`.`CONT_YYMM`, 1, 4) || `MR_CONTRACT`.`RENEW_YEAR_NO` AS concat_key,
   CASE
-    WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IN ('2', '4')
+    WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IN (2, 4)
     THEN 'B2O'
     WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IS NULL
     THEN 'B2B'
@@ -1229,7 +1229,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.agent_hiera
     _m = _m.join(_lk, (F.when(ISNULL(F.col("row8.AGT_BRK_CODE")), F.lit('')).otherwise(F.col("row8.AGT_BRK_CODE"))).eqNullSafe(F.col("row21.agent_code")), 'left')
     _lk = df_row17.alias('row17')
     _lk = dedupe_lookup(_lk, ['sub_channel_id'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (_stub("E72ce48d291")).eqNullSafe(F.col("row17.sub_channel_id")), 'left')
+    _m = _m.join(_lk, (F.when(((~ISNULL(F.col("row21.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("row21.sub_channel_id"), F.lit(False)))), F.when(F.col("row21.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row21.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row21.sub_channel_id"))).otherwise(F.when(((F.col("row8.AGT_BRK_CHANNEL").isNotNull() & (F.length(TRIM(F.col("row8.AGT_BRK_CHANNEL"))) != F.lit(0))) & (ISNULL(F.col("row13.agent_supervisor")) | F.coalesce(F.lit('') == F.col("row13.agent_supervisor"), F.lit(False)))), F.when(F.col("row8.AGT_BRK_CHANNEL").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row8.AGT_BRK_CHANNEL"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row8.AGT_BRK_CHANNEL"))).otherwise(F.when(((~ISNULL(F.col("row20.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("row20.sub_channel_id"), F.lit(False)))), F.when(F.col("row20.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row20.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row20.sub_channel_id"))).otherwise(F.lit(None))))).eqNullSafe(F.col("row17.sub_channel_id")), 'left')
     _lk = df_row11.alias('row11')
     _lk = dedupe_lookup(_lk, ['cont_no'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row8.CONT_NO")).eqNullSafe(F.col("row11.cont_no")), 'left')
@@ -1241,7 +1241,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.agent_hiera
     _m = _m.join(_lk, (F.col("row8.CONT_NO")).eqNullSafe(F.col("row25.cont_no")), 'left')
     _lk = df_row28.alias('row28')
     _lk = dedupe_lookup(_lk, ['sub_channel_id'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (_stub("Eae94250330")).eqNullSafe(F.col("row28.sub_channel_id")), 'left')
+    _m = _m.join(_lk, (F.when((F.col("row8.AGT_BRK_CHANNEL").isNotNull() & (F.length(TRIM(F.col("row8.AGT_BRK_CHANNEL"))) != F.lit(0))), F.when(F.col("row8.AGT_BRK_CHANNEL").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row8.AGT_BRK_CHANNEL"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row8.AGT_BRK_CHANNEL"))).otherwise(F.col("row8.AGT_BRK_CHANNEL"))).eqNullSafe(F.col("row28.sub_channel_id")), 'left')
     _m = _m.withColumn("__var_policy_status_s157", F.col("row8.status_label"))
     _m = _m.withColumn("__var_business_type_s005", F.col("row8.business_type"))
     _m = _m.withColumn("__var_policy_issuance_date_s153", F.when(ISNULL(F.col("row15.transaction_date")), F.lit(None)).otherwise(formatDate('yyyy-MM-dd HH:mm:ss', F.col("row15.transaction_date"))))

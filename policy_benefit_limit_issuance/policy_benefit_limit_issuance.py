@@ -231,8 +231,18 @@ def sj_tDBRow_1():
     """Talend subjob starting at tDBRow_1."""
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1 (policy_benefit_temp)
-    # @@STUB:Sba154b47ab@@ sql: expected one statement, got 2
-    raise NotImplementedError("Sba154b47ab: tPostgresqlRow tDBRow_1, see todo.json")
+    # 2 statements, run in order
+    # schema log_db resolved at translation time from context.targetdblogschema
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.issuance_temp_table_name1}`
+WHERE
+  1 = 1
+""")
+    # schema log_db resolved at translation time from context.targetdblogschema
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.issuance_delta_tbl}`
+""")
 
 def sj_tPostjob_1():
     """Talend subjob starting at tPostjob_1."""
@@ -512,8 +522,23 @@ def sj_tDBInput_6():
     """Talend subjob starting at tDBInput_6."""
     globalMap["__current_component"] = 'tDBInput_6'
     # --- tPostgresqlInput tDBInput_6 (MR_CONTRACT)
-    # @@STUB:Sf2c0f6d928@@ sql: schema comes from context.schema_name, which has no value in the context file
-    raise NotImplementedError("Sf2c0f6d928: tPostgresqlInput tDBInput_6, see todo.json")
+    # table context.schema_name.context.p_table_name: Unity Catalog name mapped at run time
+    df_row6 = by_position(read_sql(f"""
+SELECT
+  LTRIM(RTRIM('{context.benefit_name}')) AS `benefit_name`,
+  LTRIM(RTRIM('{context.schema_name}')) AS `schema_name`,
+  LTRIM(RTRIM('{context.p_table_name}')) AS `table_name`,
+  LTRIM(RTRIM('{context.column_name}')) AS `column_name`,
+  CAST(`{context.column_name}` AS STRING) AS `M1`,
+  '{context.name}',
+  '' AS `key1`,
+  CONCAT(COALESCE(`CONT_NO`, ''), COALESCE(LEFT(`CONT_YYMM`, 4), '')) AS `key2`
+FROM {uc_table(context.schema_name, context.p_table_name, env)}
+WHERE
+  `{context.column_name}` IS NOT NULL
+  AND `CONT_NO` LIKE '3%' /* and CONCAT(\"CONT_NO\",left(\"CONT_YYMM\",4)) in ('34578506202500') */ /* and \"CRT_DATE\" >='2019-01-01 00:00:00' */ /* limit 50 */
+"""), ['benefit_name', 'schema_name', 'table_name', 'column_name', 'M1', 'name', 'key1', 'key2'])
+    df_row6 = talend_schema(df_row6, [('benefit_name', 'String'), ('schema_name', 'String'), ('table_name', 'String'), ('column_name', 'String'), ('M1', 'String'), ('name', 'String'), ('key1', 'String'), ('key2', 'String')])
     # --- tPostgresqlOutput tDBOutput_2 (policy_benefit_limit_temp)
     _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.issuance_temp_table_name1}"
     _res = write_delta(df_row6.select(F.col("benefit_name").alias("benefit_name"), F.col("schema_name").alias("schema_name"), F.col("table_name").alias("table_name"), F.col("column_name").alias("column_name"), F.col("M1").alias("M1"), F.col("name").alias("name"), F.col("key1").alias("key1"), F.col("key2").alias("key2")), _t, 'INSERT')
@@ -1667,8 +1692,27 @@ def sj_tDBInput_20():
     """Talend subjob starting at tDBInput_20."""
     globalMap["__current_component"] = 'tDBInput_20'
     # --- tPostgresqlInput tDBInput_20 (MR_CONTRACT)
-    # @@STUB:S8eae70b062@@ sql: schema comes from context.schema_name, which has no value in the context file
-    raise NotImplementedError("S8eae70b062: tPostgresqlInput tDBInput_20, see todo.json")
+    # table context.schema_name.context.p_table_name: Unity Catalog name mapped at run time
+    # schema log_db resolved at translation time from context.sourcedblogschema
+    df_row31 = by_position(read_sql(f"""
+SELECT
+  LTRIM(RTRIM('{context.benefit_name}')) AS `benefit_name`,
+  LTRIM(RTRIM('{context.schema_name}')) AS `schema_name`,
+  LTRIM(RTRIM('{context.p_table_name}')) AS `table_name`,
+  LTRIM(RTRIM('{context.column_name}')) AS `column_name`,
+  CAST(`{context.column_name}` AS STRING) AS `M1`,
+  '{context.name}',
+  '' AS `key1`,
+  CONCAT(COALESCE(`CONT_NO`, ''), COALESCE(LEFT(`CONT_YYMM`, 4), '')) AS `key2`
+FROM {uc_table(context.schema_name, context.p_table_name, env)} AS a
+INNER JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.issuance_delta_table_name}` AS b
+  ON CONCAT(
+    COALESCE(a.`CONT_NO`, ''),
+    COALESCE(SUBSTRING(a.`CONT_YYMM`, 1, 4), ''),
+    COALESCE(a.`RENEW_YEAR_NO`, '')
+  ) = b.policy_number /* where  a.\"{context.column_name}\" is not null */ /* and \"UPD_DATE\" >='2025-01-01 00:00:00' */ /* and \"UPD_DATE\">= '{context.last_load_date3}' */ /* AND CONCAT(\"CONT_NO\",left(\"CONT_YYMM\",4))='30075797202513' */ /* and   \"CONT_NO\" || substring(\"CONT_YYMM\", 1, 4) || \"RENEW_YEAR_NO\" in (select policy_number from \"{context.sourcedblogschema}\".\"{context.issuance_delta_table_name}\") */
+"""), ['benefit_name', 'schema_name', 'table_name', 'column_name', 'M1', 'name', 'key1', 'key2'])
+    df_row31 = talend_schema(df_row31, [('benefit_name', 'String'), ('schema_name', 'String'), ('table_name', 'String'), ('column_name', 'String'), ('M1', 'String'), ('name', 'String'), ('key1', 'String'), ('key2', 'String')])
     # --- tPostgresqlOutput tDBOutput_12 (policy_benefit_limit_temp)
     _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.issuance_temp_table_name1}"
     _res = write_delta(df_row31.select(F.col("benefit_name").alias("benefit_name"), F.col("schema_name").alias("schema_name"), F.col("table_name").alias("table_name"), F.col("column_name").alias("column_name"), F.col("M1").alias("M1"), F.col("name").alias("name"), F.col("key1").alias("key1"), F.col("key2").alias("key2")), _t, 'INSERT')
@@ -1964,7 +2008,7 @@ WHERE
     # --- tMap tMap_7
     _m = df_row34.alias('row34')
     _m = _m.withColumn("__var_insert_var", F.when((F.col("row34.limit").isNull() | (F.length(TRIM(F.col("row34.limit"))) == F.lit(0))), F.when(((F.col("row34.opted").isNotNull() & (F.length(TRIM(F.col("row34.opted"))) > F.lit(0))) & (~((F.coalesce(F.lower(F.lit('N')) == F.lower(TRIM(F.col("row34.opted"))), F.lit(False)) | F.coalesce(F.lower(F.lit('NO')) == F.lower(TRIM(F.col("row34.opted"))), F.lit(False))) | TRIM(F.col("row34.opted")).startswith(F.lit('0'))))), TRIM(F.col("row34.opted"))).otherwise(F.lit(None))).otherwise(F.when(((F.col("row34.opted").isNotNull() & (F.length(TRIM(F.col("row34.opted"))) > F.lit(0))) & (~(F.coalesce(F.lower(F.lit('N')) == F.lower(TRIM(F.col("row34.opted"))), F.lit(False)) | F.coalesce(F.lower(F.lit('NO')) == F.lower(TRIM(F.col("row34.opted"))), F.lit(False))))), TRIM(F.col("row34.opted"))).otherwise(F.when(((F.col("row34.limit").isNotNull() & (F.length(TRIM(F.col("row34.limit"))) > F.lit(0))) & (~TRIM(F.col("row34.limit")).rlike("^(?:" + '^[+-]?0.*' + ")$"))), F.when(TRIM(F.col("row34.limit")).rlike("^(?:" + '^[+-]?\\d+(?:\\.\\d+)?$' + ")$"), F.when((jcompare_col(TRIM(F.col("row34.limit")).cast("decimal(38,10)"), F.lit(Decimal(0))) >= F.lit(0)), TRIM(F.col("row34.limit"))).otherwise(F.lit(None))).otherwise(TRIM(F.col("row34.limit")))).otherwise(F.lit(None)))))
-    df_insert = _m.filter(~(F.coalesce(F.col("__var_insert_var").isNull(), F.lit(False)))).select(
+    df_insert = _m.filter(~(F.coalesce(F.col("__var_insert_var").isNull(), F.lit(False)))).filter(F.coalesce(F.col("__var_insert_var").isNotNull(), F.lit(False))).select(
     F.col("row34.Product_name").alias('product_key'),
     F.col("row34.policy_number").alias('policy_number'),
     F.lit('N/A').alias('benefit_code'),
@@ -2048,8 +2092,26 @@ def sj_tDBRow_3():
     """Talend subjob starting at tDBRow_3."""
     globalMap["__current_component"] = 'tDBRow_3'
     # --- tPostgresqlRow tDBRow_3 (temp_data)
-    # @@STUB:S6cc6ef3a0d@@ sql: expected one statement, got 3
-    raise NotImplementedError("S6cc6ef3a0d: tPostgresqlRow tDBRow_3, see todo.json")
+    # 3 statements, run in order
+    run_sql(f"""
+DROP TABLE IF EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.tmp_delta_pp
+""")
+    run_sql(f"""
+CREATE TABLE `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.tmp_delta_pp
+USING DELTA AS
+SELECT
+  pp.policy_number,
+  pp.application_id,
+  pp.plan_id,
+  pp.product_code,
+  pp.create_datetime_src,
+  pp.upd_datetime_src,
+  pp.replicationdatetime
+FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.policy_benefit_limit_issuance_delta AS pbid
+INNER JOIN `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_product AS pp
+  ON pp.policy_number = pbid.policy_number
+""")
+    # CREATE INDEX idx_tmp_delta_pp ...: Postgres performance only, nothing to do on Delta
     sj_tDBInput_21()  # COMPONENT_OK tDBRow_3 -> tDBInput_21
 
 

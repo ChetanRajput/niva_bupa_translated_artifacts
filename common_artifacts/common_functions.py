@@ -49,6 +49,12 @@ def set_job_timezone(tz: str = JOB_TIMEZONE) -> None:
     # '1900-01-01 00:00:00' IST (1899 in UTC) fail with WRITE_ANCIENT_DATETIME.
     for key in ("spark.sql.parquet.datetimeRebaseModeInWrite", "spark.sql.parquet.int96RebaseModeInWrite"):
         s.conf.set(key, "CORRECTED")
+    # Date patterns mean what they meant in Talend (Java SimpleDateFormat, D15): parseDate("yyyy-MM-dd HH:mm:ss")
+    # of '2024-01-31 10:20:30.5' or "dd-MM-yyyy" of '1-2-2020' parse (Spark 3's parser raises), EEE and IST work.
+    s.conf.set("spark.sql.legacy.timeParserPolicy", "LEGACY")
+    # The semantics every translation rule and test was checked with (D18): ANSI-default runtimes (serverless,
+    # newer DBR) would raise on an invalid cast / division by zero / unparsable date instead of returning NULL
+    s.conf.set("spark.sql.ansi.enabled", "false")
 
 
 def _spark() -> SparkSession:
@@ -136,16 +142,24 @@ def TRIM(c) -> Column:
     return F.regexp_replace(_col(c), r"^[\x00-\x20]+|[\x00-\x20]+$", "")
 
 
-def LEFT(c, n: int) -> Column:
+def LEFT(c, n) -> Column:
+    """StringHandling.LEFT: s.substring(0, min(len, n)); n may be a column (e.g. INDEX(s, "-"))."""
+    if isinstance(n, Column):
+        return _col(c).substr(F.lit(1), n)
     return F.substring(_col(c), 1, n)
 
 
-def RIGHT(c, n: int) -> Column:
+def RIGHT(c, n) -> Column:
+    """StringHandling.RIGHT: the last n characters (all of s when n >= len)."""
+    if isinstance(n, Column):
+        s = _col(c)
+        return F.when(n >= F.length(s), s).otherwise(s.substr(F.length(s) - n + 1, n))
     return F.substring(_col(c), -n, n)
 
 
 def LEN(c) -> Column:
-    return F.length(_col(c))
+    """StringHandling.LEN: -1 for null (production's routine), else the length."""
+    return F.coalesce(F.length(_col(c)), F.lit(-1))
 
 
 def concat_java(*parts) -> Column:
@@ -176,6 +190,25 @@ def sequence(df: DataFrame, out_col: str, seq_name: str, start: int = 1, step: i
     w = Window.orderBy(*(order_by or [F.monotonically_increasing_id()]))
     out = df.withColumn(out_col, (F.lit(offset) + (F.row_number().over(w) - 1) * step).cast("long"))
     _sequences[seq_name] = offset + out.count() * step
+    return out
+
+
+def sequence_when(df: DataFrame, out_col: str, seq_name: str, start: int, step: int, cond: Column,
+                  otherwise: Column | None = None, order_col: str = "__flow_order") -> DataFrame:
+    """tMap `cond ? Numeric.sequence(name, start, step) : otherwise`, row by row like Talend.
+
+    Talend calls the sequence only for rows taking its branch, in the main flow's order (order_col, taken before
+    the joins), and the counter lives for the whole job run: the first call ever returns start, each later call the
+    previous value + step. Rows where cond is false (or NULL) get otherwise."""
+    nxt = _sequences.get(seq_name, start)               # the value the next call returns (as Numeric.sequence)
+    hit = F.coalesce(cond, F.lit(False))
+    w = Window.orderBy(order_col).rowsBetween(Window.unboundedPreceding, Window.currentRow)
+    calls = F.sum(F.when(hit, F.lit(1)).otherwise(F.lit(0))).over(w)
+    out = df.withColumn(out_col, F.when(hit, (F.lit(nxt) + (calls - 1) * F.lit(step)).cast("int"))
+                        .otherwise(otherwise if otherwise is not None else F.lit(None)))
+    n = df.where(hit).count()
+    if n:
+        _sequences[seq_name] = nxt + n * step
     return out
 
 
@@ -224,12 +257,19 @@ def safeBigDecimal(c) -> Column:
 
 _EMAIL_RE = r"^(?!.*\.\.)([\w\-.]+)@[\w\-.]+\.[a-zA-Z]{2,15}$"
 _DATE_RE = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$"
-_MOBILE_RE = r"^\+?(\d{1,3})?[-.\s]?\(?(\d{1,4})?\)?[-.\s]?\d{1,4}[-.\s]?\d{1,9}$"
+# The custom routine's own pattern (routines/data_quality): Spark's rlike is Java's regex engine, so it is used as
+# it is. `\d{1,3}?` is a lazy quantifier (1 to 3 digits), not an optional group.
+_MOBILE_RE = r"^\+?\d{1,3}?[-.\s]?\(?\d{1,4}?\)?[-.\s]?\d{1,4}[-.\s]?\d{1,9}$"
+_JAVA_TRIM_RE = r"^[\x00-\x20]+|[\x00-\x20]+$"
+
+
+def _java_trim_col(c) -> Column:
+    return F.regexp_replace(_col(c), _JAVA_TRIM_RE, "")
 
 
 def isEmailValid(c) -> Column:
-    """data_quality.isEmailValid (Java matches() = full match; trims input)."""
-    return F.trim(_col(c)).rlike(_EMAIL_RE)
+    """data_quality.isEmailValid (Java matches() = full match; input trimmed with String.trim())."""
+    return _java_trim_col(c).rlike(_EMAIL_RE)
 
 
 def isdateValid(c) -> Column:
@@ -243,9 +283,11 @@ def isMobilevalid(c) -> Column:
 
 
 def extractLast10Digit(c) -> Column:
-    """data_quality.extractLast10Digit: last 10 chars of the trimmed value if longer than 10."""
-    t = F.trim(_col(c))
-    return F.when(F.length(t) > 10, F.substring(t, -10, 10)).otherwise(t)
+    """data_quality.extractLast10Digit: if the trimmed value is longer than 10, the routine returns
+    trimmed.substring(original.length() - 10) - the offset comes from the untrimmed length (padded input: fewer
+    than 10 characters), reproduced here."""
+    t = _java_trim_col(c)
+    return F.when(F.length(t) > 10, t.substr(F.length(_col(c)) - 9, F.lit(2147483647))).otherwise(t)
 
 
 # ---------------------------------------------------------------------------
@@ -258,12 +300,18 @@ def isDate(c, pattern: str) -> Column:
 
 
 def diffDateFloor(date1, date2, unit: str = "yyyy") -> Column:
-    """TalendDate.diffDateFloor: whole units between d2 and d1, rounded down (e.g. age in years)."""
-    months = F.months_between(_col(date1), _col(date2))
-    if unit == "yyyy":
-        return F.floor(months / 12).cast("long")
-    if unit == "MM":
-        return F.floor(months).cast("long")
+    """TalendDate.diffDateFloor(d1, d2, "yyyy" | "MM"): whole years / months from d2 to d1, truncated toward zero
+    (measured on production's routine: -0.97 years -> 0, not -1). A unit is lost when the later date's position
+    in the year (MMddHHmmss) or month (ddHHmmss) is earlier than the other's. Talend has no other units."""
+    d1, d2 = _col(date1), _col(date2)
+    if unit in ("yyyy", "MM"):
+        pos = "MMddHHmmss" if unit == "yyyy" else "ddHHmmss"
+        p1, p2 = F.date_format(d1, pos), F.date_format(d2, pos)
+        whole = (F.year(d1) - F.year(d2)) if unit == "yyyy" else \
+            ((F.year(d1) - F.year(d2)) * 12 + F.month(d1) - F.month(d2))
+        return (F.when(d1 >= d2, whole - F.when(p1 < p2, 1).otherwise(0))
+                .otherwise(whole + F.when(p1 > p2, 1).otherwise(0))).cast("long")
+    months = F.months_between(d1, d2)
     secs = F.unix_timestamp(_col(date1)) - F.unix_timestamp(_col(date2))
     return F.floor(secs / {"dd": 86400, "HH": 3600, "mm": 60, "ss": 1}[unit]).cast("long")
 
@@ -282,9 +330,17 @@ def INDEX(c, sub: str) -> Column:
 
 
 def jcompare_col(a, b) -> Column:
-    """Java compareTo / TalendDate.compareDate: -1, 0, 1 (null if either side is null)."""
+    """Java compareTo: -1, 0, 1 (null if either side is null; Java would throw)."""
     a, b = _col(a), _col(b)
     return F.when(a.isNull() | b.isNull(), F.lit(None)).when(a < b, -1).when(a > b, 1).otherwise(0)
+
+
+def compareDate_col(a, b) -> Column:
+    """TalendDate.compareDate(d1, d2): -1, 0, 1, with null before any date (null, null) = 0 - measured on
+    production's routine."""
+    a, b = _col(a), _col(b)
+    return F.when(a.isNull() & b.isNull(), 0).when(a.isNull(), -1).when(b.isNull(), 1) \
+        .when(a < b, -1).when(a > b, 1).otherwise(0)
 
 
 def sequence_col(name: str, start: int, step: int) -> Column:
@@ -419,6 +475,9 @@ class TalendDate:
 
     @staticmethod
     def compareDate(d1, d2, pattern=None):
+        """null sorts before any date; (null, null) = 0 (production's routine)."""
+        if d1 is None or d2 is None:
+            return 0 if d1 is None and d2 is None else (-1 if d1 is None else 1)
         if pattern:
             d1, d2 = TalendDate.formatDate(pattern, d1), TalendDate.formatDate(pattern, d2)
         return (d1 > d2) - (d1 < d2)
@@ -434,7 +493,7 @@ class StringHandling:
     TRIM = staticmethod(lambda s: None if s is None else s.strip(" \t\r\n\x00\x0b\x0c"))
     LEFT = staticmethod(lambda s, n: None if s is None else s[:n])
     RIGHT = staticmethod(lambda s, n: None if s is None else s[-n:] if n else "")
-    LEN = staticmethod(lambda s: None if s is None else len(s))
+    LEN = staticmethod(lambda s: -1 if s is None else len(s))
     INDEX = staticmethod(lambda s, sub: s.find(sub))
 
 
@@ -462,6 +521,18 @@ def jstr(v) -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
     return str(v)
+
+
+def jsplit(s: str, regex: str, limit: int = 0) -> list:
+    """Java String.split: a regex; limit 0 drops trailing empty strings ("a__".split("_") = ["a"]), a positive
+    limit keeps at most that many parts, a negative one keeps everything. "".split(x) is [""]."""
+    if s is None:
+        raise TypeError("split() on null (Java: NullPointerException)")
+    parts = re.split(regex, s, maxsplit=limit - 1) if limit > 0 else re.split(regex, s)
+    if limit == 0:
+        while len(parts) > 1 and parts[-1] == "":
+            parts.pop()
+    return parts
 
 
 def jconcat(*parts) -> str:
@@ -536,26 +607,42 @@ class Context(dict):
         self[name] = value
 
 
-def _coerce(value, talend_type: str | None):
-    """Context values arrive as strings (job parameters / context file): convert like Talend does."""
+_INT_RANGE = {"Short": 2 ** 15, "Integer": 2 ** 31, "int": 2 ** 31, "Long": 2 ** 63, "long": 2 ** 63}
+_BIG_DECIMAL = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+
+
+def _coerce(value, talend_type: str | None, name: str = "?"):
+    """Context values arrive as strings (job parameters / context file): convert like the job's Java does, measured
+    on production's routines.system.ParserUtils: no trimming; Boolean is "true" (any case) or "1"; a Date is parsed
+    with "yyyy-MM-dd HH:mm:ss" (or "pattern;value"), then as epoch milliseconds; a value that does not parse becomes
+    null with a warning (Talend: "Null value will be used for context parameter ...") instead of failing the job."""
     if value is None or not isinstance(value, str):
         return value
     t = (talend_type or "String").replace("id_", "")
+    if t in ("Boolean", "boolean"):
+        return value.lower() == "true" or value == "1"
     try:
-        if t in ("Integer", "Long", "Short", "int", "long"):
-            return int(value.strip())
-        if t in ("Double", "Float", "BigDecimal"):
-            return Decimal(value.strip()) if t == "BigDecimal" else float(value.strip())
-        if t in ("Boolean", "boolean"):
-            return value.strip().lower() == "true"
+        if t in _INT_RANGE:
+            if not re.fullmatch(r"[+-]?\d+", value) or not -_INT_RANGE[t] <= int(value) < _INT_RANGE[t]:
+                raise ValueError('For input string: "%s"' % value)
+            return int(value)
+        if t in ("Double", "Float"):
+            return float(value)                         # Java's parseDouble also allows surrounding blanks
+        if t == "BigDecimal":
+            if not _BIG_DECIMAL.fullmatch(value):
+                raise ValueError("Character array is missing \"exponent\" mark 'e' or 'E'." if value else "empty")
+            return Decimal(value)
         if t == "Date":
-            for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d"):
-                try:
-                    return datetime.datetime.strptime(value.strip(), fmt)
-                except ValueError:
-                    pass
-    except (ValueError, InvalidOperation):
-        raise ValueError("context value %r is not a valid %s" % (value, t))
+            pattern, _, text = value.partition(";") if ";" in value else ("yyyy-MM-dd HH:mm:ss", "", value)
+            try:
+                return _java_parse(pattern, text)
+            except ValueError:
+                if re.fullmatch(r"[+-]?\d+", text):
+                    return datetime.datetime.fromtimestamp(int(text) / 1000)
+                raise ValueError('Unparseable date: "%s"' % text)
+    except (ValueError, InvalidOperation, OverflowError) as exc:
+        print("Null value will be used for context parameter %s: %s" % (name, exc))
+        return None
     return value
 
 
@@ -567,11 +654,13 @@ def load_context(defaults: dict, dbutils=None, types: dict | None = None) -> Con
         if dbutils is not None:
             try:
                 param = dbutils.widgets.get(key)
-                if param != "":
+                if param == CHILD_NULL:          # a parent job passed null (run_child_job)
+                    value = None
+                elif param != "":
                     value = param
             except Exception:
                 pass
-        ctx[key] = _coerce(value, types.get(key))
+        ctx[key] = _coerce(value, types.get(key), key)
     return ctx
 
 
@@ -580,6 +669,8 @@ def job_param(dbutils, name: str, default=None):
         return default
     try:
         value = dbutils.widgets.get(name)
+        if value == CHILD_NULL:
+            return None
         return value if value != "" else default
     except Exception:
         return default
@@ -611,11 +702,17 @@ def _widget(dbutils, name):
         return None
 
 
+CHILD_NULL = "__talend_null__"
+
+
 def child_job_args(context, transmit_whole_context: bool = True, params: dict | None = None) -> dict:
     """Arguments a tRunJob passes to its child: the context (if transmitted), explicit parameters, and the
     parent's run ids so the child's rootPid/fatherPid match Talend's."""
-    args = {k: jstr(v) for k, v in context.items() if v is not None} if transmit_whole_context else {}
-    args.update({k: jstr(v) for k, v in (params or {}).items()})
+    # a null value travels as a marker the child turns back into null, like Talend's
+    # NULL_VALUE_EXPRESSION_IN_COMMAND_STRING_FOR_CHILD_JOB_ONLY (it overrides the child's own default)
+    arg = lambda v: CHILD_NULL if v is None else jstr(v)
+    args = {k: arg(v) for k, v in context.items()} if transmit_whole_context else {}
+    args.update({k: arg(v) for k, v in (params or {}).items()})
     ids = globalMap.get("__talend_run_ids")
     if ids:
         args[CHILD_ROOT_PID], args[CHILD_FATHER_PID] = ids[1], ids[0]
@@ -683,7 +780,11 @@ def _to_type(value, spark_type: str):
     if spark_type == "boolean":
         return value if isinstance(value, bool) else str(value).lower() == "true"
     if spark_type == "timestamp" and isinstance(value, str):
-        return _coerce(value, "Date")
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d"):     # text our own code wrote
+            try:
+                return datetime.datetime.strptime(value.strip(), fmt)
+            except ValueError:
+                pass
     return value
 
 
@@ -794,6 +895,48 @@ def set_task_value(dbutils, key: str, value) -> None:
 # Job framework: Delta I/O (replaces tPostgresqlInput / Output / Row)
 # ---------------------------------------------------------------------------
 
+_UC_MAPPING = None
+
+
+def uc_table(pg_schema, table, env: str) -> str:
+    """Unity Catalog name of a Postgres schema.table known only at run time (e.g. read from a config table), with
+    the translator's own mapping (uc_mapping.json next to this file, copied there by the translator)."""
+    import os
+    global _UC_MAPPING
+    if _UC_MAPPING is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "uc_mapping.json"), encoding="utf-8") as fh:
+            _UC_MAPPING = json.load(fh)
+    s = str(pg_schema).strip().strip('"').lower()
+    entry = _UC_MAPPING["schemas"].get(s)
+    if entry is None:
+        for rule in _UC_MAPPING["rules"]:
+            m = re.match(rule["match"], s)
+            if m:
+                groups = {k: v for k, v in m.groupdict().items() if v}
+                if "d2" in groups and "d" not in groups:
+                    groups["d"] = groups["d2"]
+                fill = lambda t: re.sub(r"\{(\w+)\}", lambda g: env if g.group(1) == "env" else
+                                        groups.get(g.group(1), s if g.group(1) == "schema" else g.group(0)), t)
+                entry = {"catalog": fill(rule["catalog"]), "schema": fill(rule["schema"])}
+                break
+    if entry is None:
+        raise ValueError("no Unity Catalog mapping for Postgres schema %r" % pg_schema)
+    catalog = entry["catalog"].replace("{env}", env)
+    return "`%s`.`%s`.`%s`" % (catalog, entry["schema"], str(table).strip().strip('"').replace("`", "``"))
+
+
+_PG_TOKENS = re.compile(r"'(?:[^']|'')*'|\"((?:[^\"]|\"\")*)\"")
+
+
+def pg_quoted_idents(fragment):
+    """SQL text a Talend job builds at run time (Postgres): "quoted" identifiers -> `quoted` (Spark reads "x" as a
+    string literal); text inside '...' literals is left alone."""
+    if not isinstance(fragment, str):
+        return fragment
+    return _PG_TOKENS.sub(lambda m: m.group(0) if m.group(1) is None else
+                          "`%s`" % m.group(1).replace('""', '"').replace("`", "``"), fragment)
+
+
 def read_sql(query: str) -> DataFrame:
     """tPostgresqlInput with a query: the query is already converted to Spark SQL over Delta tables."""
     return _spark().sql(query)
@@ -823,6 +966,13 @@ def talend_schema(df: DataFrame, schema: list) -> DataFrame:
         have = field.dataType.simpleString()
         if want is None or have == want or (ttype == "BigDecimal" and have.startswith("decimal")):
             out.append(F.col("`%s`" % field.name))
+        elif want == "timestamp" and have == "string":
+            # a Postgres time (x::time) read into a Date field: the JDBC driver gives 1970-01-01 HH:mm:ss
+            # (Spark would put today's date in front of a time-only string)
+            c = F.col("`%s`" % field.name)
+            out.append(F.when(c.rlike(r"^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$"), F.concat(F.lit("1970-01-01 "), c))
+                       .otherwise(c).cast("timestamp").alias(field.name))
+            changed = True
         else:
             out.append(F.col("`%s`" % field.name).cast(want).alias(field.name))
             changed = True
@@ -885,9 +1035,29 @@ def write_delta(df: DataFrame, table: str, action: str = "INSERT", keys: list[st
         raise ValueError("write_delta(%s): action %s needs key columns" % (table, action))
 
     target = DeltaTable.forName(_spark(), table)
-    cond = " AND ".join("t.`%s` <=> s.`%s`" % (k, k) for k in keys)
+    # Talend runs one statement per row with WHERE key = ?: a NULL key matches nothing (an upsert inserts the
+    # row again, UPDATE / DELETE do nothing), and rows sharing a key are applied in turn, so the last one wins.
+    # MERGE matches with the same =, on one source row per key: the last in the flow's order.
+    total = df.count()
+    keyed = df.where(" AND ".join("`%s` IS NOT NULL" % k for k in keys))
+    upsert = action in ("INSERT_OR_UPDATE", "UPDATE_OR_INSERT")
+    dups = keyed.groupBy(*[F.col("`%s`" % k) for k in keys]).count().where("count > 1")
+    extra_updates = 0
+    if dups.limit(1).count():
+        # Talend's counters for the repeated rows: each later row updates the key's target rows (or the row
+        # its first occurrence inserted)
+        before = target.toDF().join(dups.select(*keys), keys, "left_semi").groupBy(*keys).count() \
+            .withColumnRenamed("count", "t")
+        per_key = dups.join(before, keys, "left").select("count", F.coalesce("t", F.lit(0)).alias("t")).collect()
+        extra_updates = sum((g - 1) * (max(t, 1) if upsert else t) for g, t in per_key) if action != "DELETE" else 0
+        order = Window.partitionBy(*[F.col("`%s`" % k) for k in keys]).orderBy(F.col("__talend_seq").desc())
+        keyed = (keyed.withColumn("__talend_seq", F.monotonically_increasing_id())
+                 .withColumn("__talend_rn", F.row_number().over(order))
+                 .where("__talend_rn = 1").drop("__talend_seq", "__talend_rn"))
+    source = keyed.unionByName(df.where(" OR ".join("`%s` IS NULL" % k for k in keys))) if upsert else keyed
+    cond = " AND ".join("t.`%s` = s.`%s`" % (k, k) for k in keys)
     cols = update_cols or [c for c in df.columns if c not in keys]
-    merge = target.alias("t").merge(df.alias("s"), cond)
+    merge = target.alias("t").merge(source.alias("s"), cond)
     if action == "UPDATE":
         merge = merge.whenMatchedUpdate(set={c: "s.`%s`" % c for c in cols})
     elif action in ("INSERT_OR_UPDATE", "UPDATE_OR_INSERT"):
@@ -901,9 +1071,9 @@ def write_delta(df: DataFrame, table: str, action: str = "INSERT", keys: list[st
     merge.execute()
     m = target.history(1).select("operationMetrics").first()[0] or {}
     return {
-        "NB_LINE": int(m.get("numSourceRows", 0)),
+        "NB_LINE": total,
         "NB_LINE_INSERTED": int(m.get("numTargetRowsInserted", 0)),
-        "NB_LINE_UPDATED": int(m.get("numTargetRowsUpdated", 0)),
+        "NB_LINE_UPDATED": int(m.get("numTargetRowsUpdated", 0)) + extra_updates,
         "NB_LINE_DELETED": int(m.get("numTargetRowsDeleted", 0)),
     }
 
@@ -976,10 +1146,20 @@ class TalendString:
         return "".join(random.choice(string.ascii_letters + string.digits) for _ in range(int(length)))
 
 
+_PLAIN_COLUMN = re.compile(r"[^ ,;{}()\n\t=]+")
+
+
 def create_table_if_not_exists(df: DataFrame, table: str) -> None:
-    """tPostgresqlOutput TABLE_ACTION=CREATE_IF_NOT_EXISTS: empty Delta table with the flow's schema."""
-    if not _spark().catalog.tableExists(table):
+    """tPostgresqlOutput TABLE_ACTION=CREATE_IF_NOT_EXISTS: empty Delta table with the flow's schema. DB column
+    names with spaces and the like ("PROCEDURE CODE") need Delta column mapping."""
+    if _spark().catalog.tableExists(table):
+        return
+    if all(_PLAIN_COLUMN.fullmatch(c) for c in df.columns):
         df.limit(0).write.format("delta").saveAsTable(table)
+        return
+    ddl = ", ".join("`%s` %s" % (f.name.replace("`", "``"), f.dataType.simpleString()) for f in df.schema.fields)
+    _spark().sql("CREATE TABLE IF NOT EXISTS %s (%s) USING delta TBLPROPERTIES ('delta.columnMapping.mode' = 'name', "
+                 "'delta.minReaderVersion' = '2', 'delta.minWriterVersion' = '5')" % (table, ddl))
 
 
 def tUniqRow(df: DataFrame, keys: list[str], case_sensitive: bool = True) -> tuple[DataFrame, DataFrame]:
@@ -1051,6 +1231,16 @@ def tSendMail(to: str, from_: str, subject: str, message: str,
             raise
         print("[tSendMail] failed: %s" % exc)
         return False
+
+
+def parallel_branch_failed(start: str, exc: Exception) -> None:
+    """A tParallelize branch failed. Talend catches it in the branch's thread, prints it and marks the subjob
+    failed (<start>_SUBPROCESS_STATE = -1); the other branches and the job carry on, and the job's exit code
+    stays 0 (engine repo docs/DECISIONS.md D12)."""
+    import traceback
+    globalMap["%s_SUBPROCESS_STATE" % start] = -1
+    print("[tParallelize] branch %s FAILED (the job continues, as in Talend):" % start)
+    traceback.print_exception(type(exc), exc, exc.__traceback__)
 
 
 def tDie(message: str, code: int = 1):

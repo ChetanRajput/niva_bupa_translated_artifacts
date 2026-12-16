@@ -518,7 +518,7 @@ WHERE
     _lk = dedupe_lookup(_lk, ['customer_id', 'cont_no'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row5.PIVOTAL_ID")).eqNullSafe(F.col("row19.customer_id")) & (F.col("row5.CONT_NO")).eqNullSafe(F.col("row19.cont_no")), 'left')
     _m = _m.withColumn("__var_var1", F.when(ISNULL(F.col("row19.customer_id")), F.lit(None)).otherwise(F.col("row19.customer_id")))
-    _m = _m.withColumn("__var_var2", F.when(ISNULL(F.col("row19.cont_no").cast("string")), F.lit(None)).otherwise(F.col("row19.cont_no").cast("string")))
+    _m = _m.withColumn("__var_var2", F.when(ISNULL(F.coalesce(F.col("row19.cont_no").cast("string"), F.lit("null"))), F.lit(None)).otherwise(F.coalesce(F.col("row19.cont_no").cast("string"), F.lit("null"))))
     df_out9 = _m.filter((LEN(F.col("row5.GSTIN_NO")) <= F.lit(30))).select(
     F.col("row5.PIVOTAL_ID").alias('customer_id'),
     F.lit(None).alias('ckyc_no'),

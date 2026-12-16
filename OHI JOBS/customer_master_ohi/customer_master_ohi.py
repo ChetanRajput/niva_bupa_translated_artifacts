@@ -45,37 +45,37 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'environment': 'String',
  'last_load_date_main': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'dbclass': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'enddateload': None,
+ 'dbclass': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'saltkey': None,
- 'startdateload': None,
+ 'saltkey': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_mdm_master',
  'toemail': None,
- 'last_load_date': None,
- 'load_from_date': None,
+ 'last_load_date': '',
+ 'load_from_date': '',
  'source_system': 'OHI_POLICY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'OHI_POLICY',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'customer_master',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
  'config_file_path': '"/home/nivanewbi/etl_prod/context_customer_master_ohi.csv"',
  'environment': 'prod',
- 'last_load_date_main': None}  # non-secret values from the Talend context file
+ 'last_load_date_main': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -838,7 +838,7 @@ WITH `POL_POLICY_ENROLLMENTS_BV` AS (
   WHERE
     a.is_deleted = 'N'
     AND `STATUS` = 'APPROVED'
-    AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN ('99999999999999', '81101598135')
+    AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN (99999999999999, 81101598135)
     AND NOT a.`APPLICATION_ID` IN (
       SELECT
         `APPLICATION_ID`
@@ -1115,7 +1115,23 @@ FROM (
     c.`MIDDLE_NAME`,
     c.`NAME` AS last_name,
     c.`DATE_OF_BIRTH` AS cust_dob,
-    CAST(EXTRACT(YEAR FROM AGE(CURRENT_DATE, c.`DATE_OF_BIRTH`)) AS INT) AS age,
+    CAST((
+      CASE
+        WHEN CURRENT_DATE >= c.`DATE_OF_BIRTH`
+        THEN YEAR(CURRENT_DATE) - YEAR(c.`DATE_OF_BIRTH`) - CASE
+          WHEN DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss') < DATE_FORMAT(c.`DATE_OF_BIRTH`, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(c.`DATE_OF_BIRTH`) - YEAR(CURRENT_DATE) - CASE
+            WHEN DATE_FORMAT(c.`DATE_OF_BIRTH`, 'MMddHHmmss') < DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) AS age,
     c.`CREATION_DATE` AS creation_date_src,
     a.`LAST_UPDATED_DATE` AS updation_date_src,
     a.`etl_update_date` AS replicationdatetime,
@@ -1199,7 +1215,7 @@ FROM (
     ON banca.`BASE_TABLE_ID` = a.`ID`
   WHERE
     a.`ANCHOR_RN` = 1
-    AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN ('99999999999999', '81101598135')
+    AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN (99999999999999, 81101598135)
     AND NOT a.`APPLICATION_ID` IN (
       SELECT
         `APPLICATION_ID`
@@ -1304,7 +1320,7 @@ FROM (
     ON b.`RELA_ID_PERS` = c.`ID` AND c.is_deleted = 'N'
   WHERE
     a.`ANCHOR_RN` = 1
-    AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN ('99999999999999', '81101598135')
+    AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN (99999999999999, 81101598135)
     AND a.`ID` IN (
       SELECT
         base_id

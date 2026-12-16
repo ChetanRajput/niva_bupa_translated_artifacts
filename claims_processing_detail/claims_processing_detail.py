@@ -117,7 +117,7 @@ def sj_tRunJob_1():
     """Talend subjob starting at tRunJob_1."""
     globalMap["__current_component"] = 'tRunJob_1'
     # --- tRunJob tRunJob_1 (claims_processing_detail_maximus)
-    run_child_job('./claims_processing_detail_maximus', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./claims_processing_detail_maximus', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tJava_2():
     """Talend subjob starting at tJava_2."""
@@ -130,7 +130,7 @@ def sj_tRunJob_2():
     """Talend subjob starting at tRunJob_2."""
     globalMap["__current_component"] = 'tRunJob_2'
     # --- tRunJob tRunJob_2 (claims_processing_detail_phoenix)
-    run_child_job('./claims_processing_detail_phoenix', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./claims_processing_detail_phoenix', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 
 # COMMAND ----------

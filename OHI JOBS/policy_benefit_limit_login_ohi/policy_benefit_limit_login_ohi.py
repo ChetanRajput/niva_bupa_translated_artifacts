@@ -1081,8 +1081,16 @@ def sj_tDBRow_1():
     """Talend subjob starting at tDBRow_1."""
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1
-    # @@STUB:S96e4b2f702@@ sql: expected one statement, got 3
-    raise NotImplementedError("S96e4b2f702: tPostgresqlRow tDBRow_1, see todo.json")
+    # 3 statements, run in order
+    run_sql(f"""
+SET work_mem = '512MB'
+""")
+    run_sql(f"""
+SET enable_nestloop = off
+""")
+    run_sql(f"""
+SET max_parallel_workers_per_gather = 4
+""")
     sj_tDBInput_4()  # COMPONENT_OK tDBRow_1 -> tDBInput_4
 
 def sj_tDBInput_3():

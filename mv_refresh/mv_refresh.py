@@ -28,18 +28,18 @@ CONTEXT_TYPES = {'schemaname': 'String',
  'source_system': 'String'}
 CONTEXT_DEFAULTS = {'schemaname': '"cur_preprod_claims"',
  'viewname': '"claims_cashless_mv"',
- 'labelname': None,
- 'targetdbserver': None,
- 'targetdbmainschema': None,
- 'targetdbdatabase': None,
- 'control_table': None,
+ 'labelname': '',
+ 'targetdbserver': '',
+ 'targetdbmainschema': '',
+ 'targetdbdatabase': '',
+ 'control_table': '',
  'starttime': None,
- 'toemail': None,
- 'fromemail': None,
- 'error_logs_table': None,
- 'ods_data_load_status_table': None,
- 'source_table_name': None,
- 'source_system': None}  # non-secret values from the Talend context file
+ 'toemail': '',
+ 'fromemail': '',
+ 'error_logs_table': '',
+ 'ods_data_load_status_table': '',
+ 'source_table_name': '',
+ 'source_system': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))

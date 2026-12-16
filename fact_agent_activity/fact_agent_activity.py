@@ -41,31 +41,31 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'rejected_count': 'Integer',
  'config_file_path': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'load_from_date': None,
+ 'load_from_date': '',
  'source_system': 'cur_presales',
- 'source_system2': None,
- 'source_table_name': None,
+ 'source_system2': '',
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'cur_presales',
- 'sourcedbmainschema2': None,
+ 'sourcedbmainschema2': '',
  'sourcedbserver': '172.23.119.186',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'fact_agent_activity',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'dwh_presales',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'config_file_path': '"/home/nivanewbi/context_fact_agent_activity.csv"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
@@ -302,7 +302,7 @@ FROM (
     df_row1 = talend_schema(df_row1, [('lead_created_date', 'Date'), ('create_datetime_src', 'Date'), ('meeting_schedule_status', 'String'), ('meeting_type', 'String'), ('bank_name', 'String'), ('total_call_duration', 'Long'), ('total_talk_time', 'Long'), ('lead_status', 'String'), ('lead_status_type', 'String'), ('agent_called_date_time', 'Date'), ('calling_status', 'String'), ('disposition', 'String'), ('calling_team_id', 'Integer'), ('calling_team_name', 'String'), ('source_application', 'String'), ('attempts', 'Long'), ('connected_calls', 'Long'), ('attempt_rank', 'Integer'), ('lead_id', 'Integer'), ('employee_code', 'String'), ('contactability', 'BigDecimal'), ('avg_call_duration', 'BigDecimal'), ('avg_talk_time', 'BigDecimal')])
     globalMap["tDBInput_1_NB_LINE"] = df_row1.count()
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_lead_created_date_flg", F.when(ISNULL(F.col("row1.lead_created_date")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_total_call_duraction", F.when(ISNULL(F.col("row1.total_call_duration")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_total_talk_time_flg", F.when(ISNULL(F.col("row1.total_talk_time")), F.lit(False)).otherwise(F.lit(True)))
@@ -312,7 +312,7 @@ FROM (
     _m = _m.withColumn("__var_identifier", F.when((((F.col("__var_lead_created_date_flg") == F.lit(True)) & (F.col("__var_total_call_duraction") == F.lit(True))) & (F.col("__var_total_talk_time_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(F.when((F.col("__var_total_call_duration_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_total_call_duration_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_lead_created_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_lead_created_date_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_total_talk_time_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_total_talk_time_msg"), F.lit(' is null')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(F.when((F.col("__var_total_call_duration_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_total_call_duration_msg")), F.when((F.col("__var_lead_created_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_lead_created_date_msg")))), F.when((F.col("__var_total_talk_time_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_total_talk_time_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out1 = _m.select(
     F.col("row1.lead_created_date").alias('lead_created_date'),
     F.col("row1.create_datetime_src").alias('create_date_src'),

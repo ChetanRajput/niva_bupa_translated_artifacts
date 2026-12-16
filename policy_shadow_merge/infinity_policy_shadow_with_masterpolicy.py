@@ -47,39 +47,39 @@ CONTEXT_TYPES = {'TMINUS1': 'String',
  'incremental_daycount': 'String',
  'incremental_end_datetime': 'String'}
 CONTEXT_DEFAULTS = {'TMINUS1': '2024-12-17 23:59:59',
- 'enddateload': None,
+ 'enddateload': '',
  'load_from_date': '2020-03-31 00:00:00',
  'target_table_name': 'infinity_member_merged_table',
  'targetdbserver': '172.23.119.186',
  'targetdbmainschema': 'INFINITY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'starttime': None,
  'sourcedbdatabase': 'postgres',
- 'table_name': None,
- 'last_load_date': None,
+ 'table_name': '',
+ 'last_load_date': '',
  'incrementalload': None,
  'fromemail': None,
  'fullload': None,
  'dayscount': None,
  'targetdblogschema': 'log_db',
- 'context_file_path': None,
+ 'context_file_path': '',
  'source_system': 'INFINITY',
  'sourcedbmainschema': 'INFINITY',
- 'startdateload': None,
+ 'startdateload': '',
  'targetdbdatabase': 'postgres',
  'toemail': None,
- 'source_system2': None,
- 'sourcedbmainschema2': None,
+ 'source_system2': '',
+ 'sourcedbmainschema2': '',
  'endtime': None,
- 'last_load_date_main': None,
- 'partner_code': None,
+ 'last_load_date_main': '',
+ 'partner_code': '',
  'ods_data_load_status_table': 'ods_data_load_status',
  'rejected_records_table': 'rejected_records',
  'control_table': 'control',
- 'config_file_path': None,
+ 'config_file_path': '',
  'error_logs_table': 'error_logs',
- 'incremental_daycount': None,
- 'incremental_end_datetime': None}  # non-secret values from the Talend context file
+ 'incremental_daycount': '',
+ 'incremental_end_datetime': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -101,8 +101,16 @@ def sj_tJava_1():
     """Talend subjob starting at tJava_1."""
     globalMap["__current_component"] = 'tJava_1'
     # --- tJava tJava_1
-    # @@STUB:J9ab0c5c97f@@ java_block: array index
-    raise NotImplementedError("J9ab0c5c97f: tJava tJava_1, see todo.json")
+    print(jstr(jconcat('Starting Job : ', jobName)))
+    context.starttime = TalendDate.parseDate('yyyy-MM-dd HH:mm:ss', TalendDate.getDate('yyyy-MM-dd HH:mm:ss'))
+    context.incrementalload = True
+    globalMap['tDBOutput_8_NB_LINE_INSERTED'] = int('0')
+    globalMap['tDBOutput_10_NB_LINE_UPDATED'] = int('0')
+    globalMap['tDBOutput_10_NB_LINE_INSERTED'] = int('0')
+    context.target_table_name = 'infinity_policy_shadow_merged_table'
+    context.partner_code = jsplit(context.source_table_name, '_')[0]
+    print(jstr(context.partner_code))
+    context.incremental_end_datetime = TalendDate.formatDate('yyyy-MM-dd HH:mm:ss.SSS', TalendDate.getCurrentDate())
     sj_tDBConnection_1()  # COMPONENT_OK tJava_1 -> tDBConnection_1
     sj_tJava_3()  # SUBJOB_OK tJava_1 -> tJava_3
 

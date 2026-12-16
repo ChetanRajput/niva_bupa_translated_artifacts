@@ -57,22 +57,22 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'hist_table_name': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'source_system': 'maximus',
- 'source_table_name': None,
- 'table_name': None,
+ 'source_table_name': '',
+ 'table_name': '',
  'target_table_name': 'policy_master',
  'config_file_path': '"/home/nivanewbi/context_policy_master.csv"',
- 'last_load_date': None,
- 'saltkey': None,
+ 'last_load_date': '',
+ 'saltkey': '',
  'endtime': None,
  'source_system2': 'phoenix',
  'sourcedbmainschema2': 'PHOENIX',
  'proceed_flag': None,
- 'last_load_date_control_lookup': None,
- 'last_load_date_control_main': None,
- 'where': None,
+ 'last_load_date_control_lookup': '',
+ 'last_load_date_control_main': '',
+ 'where': '',
  'lookup_table_data_change': None,
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
@@ -80,20 +80,20 @@ CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
  'targetdbmainschema2': 'cur_mdm_master',
- 'targetdbmainschema3': None,
- 'targetdbmainschema4': None,
+ 'targetdbmainschema3': '',
+ 'targetdbmainschema4': '',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'targetdbdatabase1': 'postgres',
  'targetdbmainschema1': 'cur_sales',
  'targetdblogschema1': 'log_db',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
@@ -621,7 +621,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employee_ma
     _m = _m.join(_lk, (F.when(ISNULL(F.col("row2.AGT_BRK_CODE")), F.lit('')).otherwise(F.col("row2.AGT_BRK_CODE"))).eqNullSafe(F.col("excel.agent_code")), 'left')
     _lk = df_channel_master_f.alias('channel_master_f')
     _lk = dedupe_lookup(_lk, ['sub_channel_id'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (_stub("Eac18de5742")).eqNullSafe(F.col("channel_master_f.sub_channel_id")), 'left')
+    _m = _m.join(_lk, (F.when(((~ISNULL(F.col("excel.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("excel.sub_channel_id"), F.lit(False)))), F.when(F.col("excel.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("excel.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("excel.sub_channel_id"))).otherwise(F.when(((F.col("row2.AGT_BRK_CHANNEL").isNotNull() & (F.length(TRIM(F.col("row2.AGT_BRK_CHANNEL"))) != F.lit(0))) & (ISNULL(F.col("row8.agent_supervisor")) | F.coalesce(F.lit('') == F.col("row8.agent_supervisor"), F.lit(False)))), F.when(F.col("row2.AGT_BRK_CHANNEL").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row2.AGT_BRK_CHANNEL"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row2.AGT_BRK_CHANNEL"))).otherwise(F.when(((~ISNULL(F.col("employee_master_f.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("employee_master_f.sub_channel_id"), F.lit(False)))), F.when(F.col("employee_master_f.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("employee_master_f.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("employee_master_f.sub_channel_id"))).otherwise(F.lit(None))))).eqNullSafe(F.col("channel_master_f.sub_channel_id")), 'left')
     _lk = df_row20.alias('row20')
     _lk = dedupe_lookup(_lk, ['cont_no', 'renew_year_no'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row2.CONT_NO")).eqNullSafe(F.col("row20.cont_no")) & (F.col("row2.renew_year_no_upd")).eqNullSafe(F.col("row20.renew_year_no")), 'left')
@@ -632,6 +632,7 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employee_ma
     _m = _m.crossJoin(_lk)
     _m = _m.withColumn("__var_policy_status_s157", F.when((~ISNULL(F.col("row2.STATUS"))), F.when(F.coalesce(F.col("row2.STATUS") == F.lit('A'), F.lit(False)), F.lit('Active')).otherwise(F.when(F.col("row2.STATUS").isNull(), F.lit('Active')).otherwise(F.when(F.coalesce(F.col("row2.STATUS") == F.lit('T'), F.lit(False)), F.lit('Cancelled')).otherwise(F.when(F.coalesce(F.col("row2.STATUS") == F.lit('I'), F.lit(False)), F.lit('Inactive')).otherwise(F.lit('')))))).otherwise(F.lit('Active')))
     _m = _m.withColumn("__var_business_type_s005", F.when((F.col("row2.RENEW_YEAR_NO").isNotNull() | (~F.coalesce(F.lit('') == F.col("row2.RENEW_YEAR_NO"), F.lit(False)))), F.when(F.coalesce(F.lit('00') == F.col("row2.RENEW_YEAR_NO"), F.lit(False)), F.lit('NEW')).otherwise(F.lit('RENEWAL'))).otherwise(F.lit('RENEWAL')))
+    _m = _m.withColumn("__var_policy_inception_date_s146", F.lit(None).cast('timestamp'))  # empty Var: null like Talend
     _m = _m.withColumn("__var_policy_issuance_date_s153", F.when(F.col("row7.transaction_date").isNotNull(), formatDate('yyyy-MM-dd HH:mm:ss', F.col("row7.transaction_date"))).otherwise(F.lit(None)))
     _m = _m.withColumn("__var_agent_channel", F.when((~ISNULL(F.col("row2.AGT_BRK_CODE"))), F.col("row12.agent_channel")).otherwise(F.lit('Direct')))
     _m = _m.withColumn("__var_net_premium", F.when((~ISNULL(F.col("row7.net_premium"))), F.col("row7.net_premium")).otherwise(F.lit(Decimal(0))))
@@ -775,6 +776,11 @@ FROM `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employee_ma
     _m = _m.withColumn("__var_mess_33", F.when((F.col("__var_gross_premium_s286") == F.lit(False)), F.lit('gross_premium_s286')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_mess_34", F.when((F.col("__var_policy_nol_s297") == F.lit(False)), F.lit('policy_nol_s297')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_mess_35", F.when((F.col("__var_entity") == F.lit(False)), F.lit('entity')).otherwise(F.lit('')))
+    _m = _m.withColumn("__var_identifier", F.lit(None).cast('boolean'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_rejection_reason", F.lit(None).cast('string'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_flg", F.lit(None).cast('boolean'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_source_field", F.lit(None).cast('string'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_rejection_id", F.lit(None).cast('int'))  # empty Var: null like Talend
     df_copyOfcopyOfmain_flow = _m.select(
     F.col("copyOfnxt.policy_number_s141").alias('policy_number'),
     F.col("copyOfnxt.master_policy_number_s143").alias('master_policy_number'),
@@ -1046,7 +1052,7 @@ SELECT
   `MR_CONTRACT`.`TERM_REASON`,
   `MR_CONTRACT`.`CONT_NO` || SUBSTRING(`MR_CONTRACT`.`CONT_YYMM`, 1, 4) || `MR_CONTRACT`.`RENEW_YEAR_NO` AS concat_key,
   CASE
-    WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IN ('2', '4')
+    WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IN (2, 4)
     THEN 'B2O'
     WHEN `MR_CUSTOMER_TBL`.`IS_MASTER_POLICY_CONCEPT` IS NULL
     THEN 'B2B'
@@ -1105,7 +1111,7 @@ WHERE
     _m = _m.join(_lk, (F.when(ISNULL(F.col("row1.AGT_BRK_CODE")), F.lit('')).otherwise(F.col("row1.AGT_BRK_CODE"))).eqNullSafe(F.col("row19.agent_code")), 'left')
     _lk = df_row11.alias('row11')
     _lk = dedupe_lookup(_lk, ['sub_channel_id'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (_stub("E394ffedff4")).eqNullSafe(F.col("row11.sub_channel_id")), 'left')
+    _m = _m.join(_lk, (F.when(((~ISNULL(F.col("row19.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("row19.sub_channel_id"), F.lit(False)))), F.when(F.col("row19.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row19.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row19.sub_channel_id"))).otherwise(F.when(((F.col("row1.AGT_BRK_CHANNEL").isNotNull() & (F.length(TRIM(F.col("row1.AGT_BRK_CHANNEL"))) != F.lit(0))) & (ISNULL(F.col("row15.agent_supervisor")) | F.coalesce(F.lit('') == F.col("row15.agent_supervisor"), F.lit(False)))), F.when(F.col("row1.AGT_BRK_CHANNEL").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row1.AGT_BRK_CHANNEL"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row1.AGT_BRK_CHANNEL"))).otherwise(F.when(((~ISNULL(F.col("row17.sub_channel_id"))) & (~F.coalesce(F.lit('') == F.col("row17.sub_channel_id"), F.lit(False)))), F.when(F.col("row17.sub_channel_id").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row17.sub_channel_id"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row17.sub_channel_id"))).otherwise(F.lit(None))))).eqNullSafe(F.col("row11.sub_channel_id")), 'left')
     _lk = df_policy_master.alias('policy_master')
     _lk = dedupe_lookup(_lk, ['cont_no'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row1.CONT_NO")).eqNullSafe(F.col("policy_master.cont_no")), 'left')
@@ -1117,9 +1123,10 @@ WHERE
     _m = _m.join(_lk, (F.col("row1.CONT_NO")).eqNullSafe(F.col("row24.cont_no")), 'left')
     _lk = df_row27.alias('row27')
     _lk = dedupe_lookup(_lk, ['sub_channel_id'], keep='last')  # tMap UNIQUE_MATCH
-    _m = _m.join(_lk, (_stub("Eae94250330")).eqNullSafe(F.col("row27.sub_channel_id")), 'left')
+    _m = _m.join(_lk, (F.when((F.col("row1.AGT_BRK_CHANNEL").isNotNull() & (F.length(TRIM(F.col("row1.AGT_BRK_CHANNEL"))) != F.lit(0))), F.when(F.col("row1.AGT_BRK_CHANNEL").rlike("^(?:" + '^0+\\d+$' + ")$"), F.regexp_replace(F.col("row1.AGT_BRK_CHANNEL"), '^((?s:.*?))(?:^0+)', '$1')).otherwise(F.col("row1.AGT_BRK_CHANNEL"))).otherwise(F.col("row1.AGT_BRK_CHANNEL"))).eqNullSafe(F.col("row27.sub_channel_id")), 'left')
     _m = _m.withColumn("__var_policy_status_s157", F.when((~ISNULL(F.col("row1.STATUS"))), F.when(F.coalesce(F.col("row1.STATUS") == F.lit('A'), F.lit(False)), F.lit('Active')).otherwise(F.when(F.col("row1.STATUS").isNull(), F.lit('Active')).otherwise(F.when(F.coalesce(F.col("row1.STATUS") == F.lit('T'), F.lit(False)), F.lit('Cancelled')).otherwise(F.when(F.coalesce(F.col("row1.STATUS") == F.lit('I'), F.lit(False)), F.lit('Inactive')).otherwise(F.lit('')))))).otherwise(F.lit('Active')))
     _m = _m.withColumn("__var_business_type_s005", F.when((F.col("row1.RENEW_YEAR_NO").isNotNull() | (~F.coalesce(F.lit('') == F.col("row1.RENEW_YEAR_NO"), F.lit(False)))), F.when(F.coalesce(F.lit('00') == F.col("row1.RENEW_YEAR_NO"), F.lit(False)), F.lit('NEW')).otherwise(F.lit('RENEWAL'))).otherwise(F.lit('RENEWAL')))
+    _m = _m.withColumn("__var_policy_inception_date_s146", F.lit(None).cast('timestamp'))  # empty Var: null like Talend
     _m = _m.withColumn("__var_policy_issuance_date_s153", F.when(F.col("row13.transaction_date").isNotNull(), formatDate('yyyy-MM-dd HH:mm:ss', F.col("row13.transaction_date"))).otherwise(F.lit(None)))
     _m = _m.withColumn("__var_agent_channel", F.when((~ISNULL(F.col("row1.AGT_BRK_CODE"))), F.col("row18.agent_channel")).otherwise(F.lit('Direct')))
     _m = _m.withColumn("__var_net_premium", F.when((~ISNULL(F.col("row13.net_premium"))), F.col("row13.net_premium")).otherwise(F.lit(Decimal(0))))
@@ -1263,6 +1270,11 @@ WHERE
     _m = _m.withColumn("__var_mess_33", F.when((F.col("__var_gross_premium_s286") == F.lit(False)), F.lit('gross_premium_s286')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_mess_34", F.when((F.col("__var_policy_nol_s297") == F.lit(False)), F.lit('policy_nol_s297')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_mess_35", F.when((F.col("__var_entity") == F.lit(False)), F.lit('entity')).otherwise(F.lit('')))
+    _m = _m.withColumn("__var_identifier", F.lit(None).cast('boolean'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_rejection_reason", F.lit(None).cast('string'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_flg", F.lit(None).cast('boolean'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_source_field", F.lit(None).cast('string'))  # empty Var: null like Talend
+    _m = _m.withColumn("__var_rejection_id", F.lit(None).cast('int'))  # empty Var: null like Talend
     df_copyOfcopyOfcopyOfmain_flow = _m.select(
     F.col("copyOfcopyOfnxt.policy_number_s141").alias('policy_number'),
     F.col("copyOfcopyOfnxt.master_policy_number_s143").alias('master_policy_number'),

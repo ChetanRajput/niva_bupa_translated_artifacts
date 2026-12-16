@@ -93,15 +93,15 @@ def sj_tJava_5():
     """Talend subjob starting at tJava_5."""
     globalMap["__current_component"] = 'tJava_5'
     # --- tJava tJava_5
-    # @@STUB:Jd9a4fdbccf@@ java_block: statement 'throw'
-    raise NotImplementedError("Jd9a4fdbccf: tJava tJava_5, see todo.json")
+    if (globalMap.get('tSystem_1_EXIT_VALUE') != 0):
+        raise RuntimeError(jstr('Python Script Failed '))  # Java: throw new RuntimeException(...)
 
 def sj_tJava_6():
     """Talend subjob starting at tJava_6."""
     globalMap["__current_component"] = 'tJava_6'
     # --- tJava tJava_6
-    # @@STUB:J4e43c0d733@@ java_block: statement 'throw'
-    raise NotImplementedError("J4e43c0d733: tJava tJava_6, see todo.json")
+    if (globalMap.get('tSystem_2_EXIT_VALUE') != 0):
+        raise RuntimeError(jstr('Python Script Failed '))  # Java: throw new RuntimeException(...)
 
 
 # COMMAND ----------

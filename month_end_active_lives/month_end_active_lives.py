@@ -65,50 +65,50 @@ CONTEXT_TYPES = {'starttime': 'Date',
 CONTEXT_DEFAULTS = {'starttime': None,
  'incrementalload': None,
  'fullload': None,
- 'enddateload': None,
- 'startdateload': None,
+ 'enddateload': '',
+ 'startdateload': '',
  'fromemail': None,
  'toemail': None,
  'targetdbserver': '172.23.119.186',
  'targetdbdatabase': 'postgres',
  'targetdbmainschema': 'cur_sales',
  'targetdblogschema': 'log_db',
- 'saltkey': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
+ 'saltkey': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
  'tmp_start_dt': None,
  'tmp_end_dt': None,
  'load_from_date': '01-01-1900 00:00',
- 'source_system': None,
+ 'source_system': '',
  'source_table_name': 'policy_member_master',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'month_end_active_lives',
  'config_file_path': '"/home/nivanewbi/context_month_end_active_lives.csv"',
- 'last_load_date': None,
- 'sourcedbdatabase': None,
- 'sourcedbmainschema': None,
+ 'last_load_date': '',
+ 'sourcedbdatabase': '',
+ 'sourcedbmainschema': '',
  'backsize': None,
- 'out': None,
+ 'out': '',
  'max_rejection_id': None,
  'rejected_count': None,
- 'rejection_reason': None,
- 'source_system2': None,
- 'sourcedbmainschema2': None,
+ 'rejection_reason': '',
+ 'source_system2': '',
+ 'sourcedbmainschema2': '',
  'endtime': None,
- 'sourcedbmainschema3': None,
- 'targetdbmainschema2': None,
- 'sourcedbmainschema4': None,
+ 'sourcedbmainschema3': '',
+ 'targetdbmainschema2': '',
+ 'sourcedbmainschema4': '',
  'targetdbmainschema_source': 'cur_mdm_master',
- 'target_table_hist_name': None,
+ 'target_table_hist_name': '',
  'incremental_day_count': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'targetdbmainschema_source2': 'cur_sales',
- 'last_load_date2': None,
+ 'last_load_date2': '',
  'patch_table_name': 'policy_member_master_patch_delta_filter',
  'duplicate_rec_table_name': 'policy_member_master_delta_duplicate_rec',
  'hist_table_name': 'month_end_active_lives_hist'}  # non-secret values from the Talend context file
@@ -466,8 +466,10 @@ def sj_tJava_5():
     """Talend subjob starting at tJava_5."""
     globalMap["__current_component"] = 'tJava_5'
     # --- tJava tJava_5
-    # @@STUB:Je875c8d928@@ java_block: unknown name java.util.Calendar
-    raise NotImplementedError("Je875c8d928: tJava tJava_5, see todo.json")
+    day = datetime.datetime.now().day
+    flag = (1 if (day == 1) else 0)
+    globalMap['flag'] = flag
+    print(jstr(jconcat('Flag value: ', flag)))
     if (globalMap.get('flag') == 1):  # RunIf tJava_5 -> tDBRow_4
         sj_tDBRow_4()
     sj_tDBClose_4()  # SUBJOB_OK tJava_5 -> tDBClose_4
@@ -508,8 +510,8 @@ def sj_tJava_6():
     """Talend subjob starting at tJava_6."""
     globalMap["__current_component"] = 'tJava_6'
     # --- tJava tJava_6
-    # @@STUB:Jfd37435fc5@@ java_block: statement 'throw'
-    raise NotImplementedError("Jfd37435fc5: tJava tJava_6, see todo.json")
+    if (globalMap.get('tSystem_1_EXIT_VALUE') != 0):
+        raise RuntimeError(jstr('Script failed'))  # Java: throw new Exception(...)
 
 
 # COMMAND ----------

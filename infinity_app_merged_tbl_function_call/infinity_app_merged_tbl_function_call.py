@@ -13,7 +13,7 @@ set_job_timezone()  # IST like Talend (docs/DECISIONS.md D8)
 
 jobName = 'infinity_app_merged_tbl_function_call'
 CONTEXT_TYPES = {'sourcedbdatabase': 'String', 'sourcedbmainschema': 'String'}
-CONTEXT_DEFAULTS = {'sourcedbdatabase': None, 'sourcedbmainschema': '"INFINITY"'}  # non-secret values from the Talend context file
+CONTEXT_DEFAULTS = {'sourcedbdatabase': '', 'sourcedbmainschema': '"INFINITY"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))

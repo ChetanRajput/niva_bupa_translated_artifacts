@@ -44,18 +44,18 @@ CONTEXT_DEFAULTS = {'config_file_path': '"/home/nivanewbi/context_claims_cashles
  'toemail': None,
  'fromemail': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
- 'last_load_date': None,
+ 'last_load_date': '',
  'target_table_name': 'claims_cashless_main_mv',
- 'source_system': None,
+ 'source_system': '',
  'incrementalload': None,
- 'incremental_end_datetime': None,
- 'load_from_date': None,
- 'source_table_name': None,
- 'root_pid': None,
- 'error_logs_table': None,
+ 'incremental_end_datetime': '',
+ 'load_from_date': '',
+ 'source_table_name': '',
+ 'root_pid': '',
+ 'error_logs_table': '',
  'schemaname': '"cur_claims"',
  'viewname': '"claims_cashless_main_mv"',
- 'labelname': None}  # non-secret values from the Talend context file
+ 'labelname': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -235,8 +235,31 @@ def sj_tDBRow_1():
     """Talend subjob starting at tDBRow_1."""
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1
-    # @@STUB:S7605995a8c@@ sql: expected one statement, got 6
-    raise NotImplementedError("S7605995a8c: tPostgresqlRow tDBRow_1, see todo.json")
+    # 6 statements, run in order
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.preauth1_temp
+""")
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.deductions_temp
+""")
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_final_payment_temp
+""")
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_payment_reference_temp
+""")
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_processing_detail_temp
+""")
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_processing_payment_temp
+""")
     sj_tJava_6()  # COMPONENT_OK tDBRow_1 -> tJava_6
     sj_tDBRow_2()  # SUBJOB_OK tDBRow_1 -> tDBRow_2
 
@@ -250,8 +273,234 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2
-    # @@STUB:Sa1c4e6350c@@ sql: expected one statement, got 6
-    raise NotImplementedError("Sa1c4e6350c: tPostgresqlRow tDBRow_2, see todo.json")
+    # 6 statements, run in order
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.preauth1_temp
+SELECT
+  MAX(claims_preauth.episode_order) AS episode_order,
+  SUM(claims_preauth.preauth_reqeust_amt) AS preauth_reqeust_amt,
+  SUM(
+    CASE
+      WHEN CAST(claims_preauth.cashless_reimbursement_status AS STRING) <> ALL(ARRAY(CAST(CAST('R' AS STRING) AS STRING), CAST(CAST('K' AS STRING) AS STRING)))
+      THEN claims_preauth.preauth_discharge_approved_amt
+      ELSE CAST(NULL AS DECIMAL)
+    END
+  ) AS preauth_approved_amt,
+  SUM(
+    CASE
+      WHEN CAST(claims_preauth.cashless_reimbursement_status AS STRING) <> ALL(ARRAY(CAST(CAST('R' AS STRING) AS STRING), CAST(CAST('K' AS STRING) AS STRING)))
+      THEN claims_preauth.preauth_reqeust_amt
+      ELSE CAST(NULL AS DECIMAL)
+    END
+  ) AS preauth_present_amt,
+  SUM(
+    CASE
+      WHEN CAST(claims_preauth.work_type_description AS STRING) <> CAST('Discharge Pre-Auth' AS STRING)
+      AND (
+        CAST(claims_preauth.cashless_reimbursement_status AS STRING) <> ALL(ARRAY(CAST(CAST('R' AS STRING) AS STRING), CAST(CAST('K' AS STRING) AS STRING)))
+      )
+      THEN claims_preauth.preauth_discharge_approved_amt
+      ELSE CAST(NULL AS DECIMAL)
+    END
+  ) AS preauth_initial_approved_amt,
+  SUM(
+    CASE
+      WHEN CAST(claims_preauth.work_type_description AS STRING) = CAST('Discharge Pre-Auth' AS STRING)
+      AND (
+        CAST(claims_preauth.cashless_reimbursement_status AS STRING) <> ALL(ARRAY(CAST(CAST('R' AS STRING) AS STRING), CAST(CAST('K' AS STRING) AS STRING)))
+      )
+      THEN claims_preauth.preauth_discharge_approved_amt
+      ELSE CAST(NULL AS DECIMAL)
+    END
+  ) AS preauth_discharge_approved_amt,
+  SUM(
+    CASE
+      WHEN CAST(claims_preauth.work_type_description AS STRING) <> CAST('Discharge Pre-Auth' AS STRING)
+      AND (
+        CAST(claims_preauth.cashless_reimbursement_status AS STRING) <> ALL(ARRAY(CAST(CAST('R' AS STRING) AS STRING), CAST(CAST('K' AS STRING) AS STRING)))
+      )
+      THEN claims_preauth.preauth_reqeust_amt
+      ELSE CAST(NULL AS DECIMAL)
+    END
+  ) AS preauth_initial_request_amt,
+  SUM(
+    CASE
+      WHEN CAST(claims_preauth.work_type_description AS STRING) = CAST('Discharge Pre-Auth' AS STRING)
+      AND (
+        CAST(claims_preauth.cashless_reimbursement_status AS STRING) <> ALL(ARRAY(CAST(CAST('R' AS STRING) AS STRING), CAST(CAST('K' AS STRING) AS STRING)))
+      )
+      THEN claims_preauth.preauth_reqeust_amt
+      ELSE CAST(NULL AS DECIMAL)
+    END
+  ) AS preauth_discharge_request_amt,
+  MAX(
+    CASE
+      WHEN CAST(claims_preauth.cashless_reimbursement_status AS STRING) = ALL(ARRAY(CAST(CAST('A' AS STRING) AS STRING), CAST(CAST('P' AS STRING) AS STRING)))
+      THEN claims_preauth.create_datetime_src
+      ELSE CAST(NULL AS TIMESTAMP)
+    END
+  ) AS final_decision_date,
+  MAX(claims_preauth.first_enhancement_date) AS first_enhancement_date,
+  MAX(claims_preauth.second_enhancement_date) AS second_enhancement_date,
+  MAX(claims_preauth.third_enhancement_date) AS third_enhancement_date,
+  MAX(claims_preauth.fourth_enhancement_date) AS fourth_enhancement_date,
+  MAX(claims_preauth.first_approval_date) AS first_approval_date,
+  claims_preauth.preauth_id,
+  claims_preauth.source_application
+FROM (
+  SELECT
+    claims_preauth_1.provider_id,
+    claims_preauth_1.preauth_id,
+    claims_preauth_1.policy_no,
+    claims_preauth_1.patient_id,
+    claims_preauth_1.treatment_type,
+    claims_preauth_1.admission_date,
+    claims_preauth_1.proposed_discharge_date,
+    claims_preauth_1.los,
+    claims_preauth_1.room_type,
+    claims_preauth_1.primary_disease_condition_code_icd,
+    claims_preauth_1.cashless_reimbursement_status,
+    claims_preauth_1.preauth_reqeust_amt,
+    claims_preauth_1.preauth_discharge_claimed_amt,
+    claims_preauth_1.preauth_discharge_approved_amt,
+    claims_preauth_1.initial_preauth_request_date,
+    claims_preauth_1.initial_preauth_approval_date,
+    claims_preauth_1.discharge_request_date,
+    claims_preauth_1.discharge_approval_date,
+    claims_preauth_1.preauth_approved_amt,
+    claims_preauth_1.source_application,
+    claims_preauth_1.replicationdatetime,
+    claims_preauth_1.creation_date_and_time,
+    claims_preauth_1.create_datetime_src,
+    claims_preauth_1.upd_datetime_src,
+    claims_preauth_1.last_updated_date_and_time,
+    claims_preauth_1.deletion_status,
+    claims_preauth_1.ep_fax_notes,
+    claims_preauth_1.episode_order,
+    claims_preauth_1.episode_order_create_date,
+    claims_preauth_1.non_disclosure,
+    claims_preauth_1.episode_order_amended_by,
+    claims_preauth_1.surgery_date,
+    claims_preauth_1.cont_no,
+    claims_preauth_1.cont_yymm,
+    claims_preauth_1.member_no,
+    claims_preauth_1.diagnosis_note,
+    claims_preauth_1.balance_si_after_claim,
+    claims_preauth_1.icd_description,
+    claims_preauth_1.corp_floater_flag,
+    claims_preauth_1.work_type_description,
+    claims_preauth_1.free_form_quotation,
+    claims_preauth_1.available_si,
+    CASE
+      WHEN claims_preauth_1.episode_order = 2
+      THEN claims_preauth_1.episode_order_create_date
+      ELSE CAST(NULL AS TIMESTAMP)
+    END AS first_enhancement_date,
+    CASE
+      WHEN claims_preauth_1.episode_order = 3
+      THEN claims_preauth_1.episode_order_create_date
+      ELSE CAST(NULL AS TIMESTAMP)
+    END AS second_enhancement_date,
+    CASE
+      WHEN claims_preauth_1.episode_order = 4
+      THEN claims_preauth_1.episode_order_create_date
+      ELSE CAST(NULL AS TIMESTAMP)
+    END AS third_enhancement_date,
+    CASE
+      WHEN claims_preauth_1.episode_order = 5
+      THEN claims_preauth_1.episode_order_create_date
+      ELSE CAST(NULL AS TIMESTAMP)
+    END AS fourth_enhancement_date,
+    CASE
+      WHEN claims_preauth_1.episode_order = 1
+      AND CAST(claims_preauth_1.cashless_reimbursement_status AS STRING) = CAST('A' AS STRING)
+      THEN claims_preauth_1.episode_order_create_date
+      ELSE CAST(NULL AS TIMESTAMP)
+    END AS first_approval_date
+  FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_preauth AS claims_preauth_1
+  WHERE
+    claims_preauth_1.deletion_status = 'no'
+) AS claims_preauth
+GROUP BY
+  claims_preauth.preauth_id,
+  claims_preauth.source_application
+""")
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.deductions_temp
+SELECT
+  claim_deductions.claim_id,
+  claim_deductions.source_application,
+  MIN(CAST(claim_deductions.rejection_description AS STRING)) AS rejection_description,
+  SUM(claim_deductions.rejection_amount) AS rejection_amount
+FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claim_deductions
+GROUP BY
+  claim_deductions.claim_id,
+  claim_deductions.source_application
+""")
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_final_payment_temp
+SELECT
+  claims_payment.claim_id,
+  MAX(claims_payment.payment_sequence_no) AS payment_sequence_no,
+  SUM(claims_payment.final_payment) AS final_payment
+FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_payment
+WHERE
+  CAST(COALESCE(claims_payment.deletion_status, CAST('' AS STRING)) AS STRING) <> CAST('YES' AS STRING)
+GROUP BY
+  claims_payment.claim_id
+""")
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_payment_reference_temp
+SELECT
+  a.claim_id,
+  a.source_application,
+  b.final_payment,
+  a.payment_mode,
+  a.payment_date,
+  a.reference_id
+FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_payment AS a
+JOIN `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_final_payment_temp AS b
+  ON CAST(a.claim_id AS STRING) = CAST(b.claim_id AS STRING)
+  AND a.payment_sequence_no = b.payment_sequence_no
+  AND CAST(COALESCE(a.deletion_status, CAST('' AS STRING)) AS STRING) <> CAST('YES' AS STRING)
+""")
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_processing_detail_temp
+SELECT
+  claims_processing_detail.claim_id,
+  claims_processing_detail.preauth_id,
+  claims_processing_detail.source_application,
+  MAX(CAST(claims_processing_detail.deduction_reasons AS STRING)) AS deduction_reasons,
+  MAX(claims_processing_detail.claim_reported_date) AS claim_reported_date,
+  MAX(claims_processing_detail.discharge_date) AS discharge_date,
+  SUM(claims_processing_detail.final_approved_amount) AS final_approved_amount,
+  SUM(claims_processing_detail.billed_amount) AS billed_amount
+FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_processing_detail
+GROUP BY
+  claims_processing_detail.claim_id,
+  claims_processing_detail.preauth_id,
+  claims_processing_detail.source_application
+""")
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_processing_payment_temp
+SELECT
+  claims_1.claim_id,
+  claims_1.preauth_id,
+  claims_1.source_application,
+  claims_1.deduction_reasons,
+  claims_1.claim_reported_date,
+  claims_1.discharge_date,
+  claims_1.final_approved_amount,
+  claims_1.billed_amount,
+  payment.final_payment,
+  payment.payment_mode,
+  payment.payment_date,
+  payment.reference_id
+FROM `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_processing_detail_temp AS claims_1
+LEFT JOIN `nivabupa_{env}_claims_catalog`.nivabupa_claims_curated.claims_payment_reference_temp AS payment
+  ON CAST(payment.claim_id AS STRING) = CAST(claims_1.claim_id AS STRING)
+  AND CAST(payment.source_application AS STRING) = CAST(claims_1.source_application AS STRING)
+""")
     sj_tJava_5()  # COMPONENT_OK tDBRow_2 -> tJava_5
     sj_tJava_8()  # SUBJOB_OK tDBRow_2 -> tJava_8
 

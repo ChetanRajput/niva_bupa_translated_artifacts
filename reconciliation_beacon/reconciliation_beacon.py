@@ -48,26 +48,26 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'hist_table_name': 'String',
  'incremental_end_datetime': 'String',
  'target_table_name2': 'String'}
-CONTEXT_DEFAULTS = {'load_from_date': None,
+CONTEXT_DEFAULTS = {'load_from_date': '',
  'source_system': 'beacon',
- 'source_table_name': None,
- 'table_name': None,
+ 'source_table_name': '',
+ 'table_name': '',
  'target_table_name': 'reconciliation_beacon',
- 'context_file_path': None,
- 'last_load_date': None,
- 'saltkey': None,
+ 'context_file_path': '',
+ 'last_load_date': '',
+ 'saltkey': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'source_system2': None,
+ 'source_system2': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'beacon',
- 'sourcedbmainschema2': None,
+ 'sourcedbmainschema2': '',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -75,15 +75,15 @@ CONTEXT_DEFAULTS = {'load_from_date': None,
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
  'config_file_path': '"/home/nivanewbi/context_reconciliation_beacon_prod.csv"',
- 'hist_table_name': None,
- 'incremental_end_datetime': None,
- 'target_table_name2': None}  # non-secret values from the Talend context file
+ 'hist_table_name': '',
+ 'incremental_end_datetime': '',
+ 'target_table_name2': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -450,7 +450,7 @@ LEFT JOIN `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.GL_CODE_COMBINATIO
   ON b.`CODE_COMBINATION_ID` = c.`CODE_COMBINATION_ID`
 /*    where (c.\"SEGMENT7\" LIKE '6%' OR  c.\"SEGMENT7\" LIKE '9%') */
 WHERE
-  c.`SEGMENT7` || c.`SEGMENT8` IN ('61011010', '90191080', '61012010', '61013010', '22041000')
+  c.`SEGMENT7` || c.`SEGMENT8` IN (61011010, 90191080, 61012010, 61013010, 22041000)
   AND a.`ATTRIBUTE7` IN ('MAXIMUS', 'PHOENIX')
   AND a.`ATTRIBUTE8` NOT LIKE '%INUBE%'
   AND TRIM(a.`DESCRIPTION`) <> 'Cash-Bag'
@@ -506,7 +506,7 @@ LEFT JOIN `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.RA_CUST_TRX_LINE_G
 LEFT JOIN `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.GL_CODE_COMBINATIONS AS c
   ON b.`CODE_COMBINATION_ID` = c.`CODE_COMBINATION_ID`
 WHERE
-  c.`SEGMENT7` || c.`SEGMENT8` IN ('61011010', '90191080', '61012010', '61013010', '22041000')
+  c.`SEGMENT7` || c.`SEGMENT8` IN (61011010, 90191080, 61012010, 61013010, 22041000)
   AND a.`ATTRIBUTE7` IN ('MAXIMUS', 'PHOENIX')
   AND a.`ATTRIBUTE8` NOT LIKE '%INUBE%'
   AND TRIM(a.`DESCRIPTION`) <> 'Cash-Bag'

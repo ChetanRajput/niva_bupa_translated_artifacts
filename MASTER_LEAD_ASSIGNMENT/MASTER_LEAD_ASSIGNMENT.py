@@ -42,20 +42,20 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'rejected_records_table': 'String',
  'control_table': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'load_from_date': '01-01-1900 00:00',
  'source_system': 'godseye',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'godseye',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'lead_assignment',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -64,7 +64,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'config_file_path': '"/home/nivanewbi/context_lead_assignment_master.csv"',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
@@ -371,7 +371,11 @@ def sj_tDBInput_3():
     # --- tPostgresqlInput tDBInput_3 (log_db)
     df_row17 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -541,9 +545,37 @@ WITH RankedData AS (
     alm.`agent_id` AS agent_code_lead_assigned,
     au.`name` AS agent_name_lead_assigned,
     CAST(alm.`created_at` AS DATE) AS lead_assigned_date,
-    CAST(alm.`created_at` AS TIMESTAMP) AS lead_assigned_time,
+    CONCAT(
+      DATE_FORMAT(CAST(alm.`created_at` AS TIMESTAMP), 'HH:mm:ss'),
+      CASE
+        WHEN PMOD(UNIX_MICROS(CAST(alm.`created_at` AS TIMESTAMP)), 1000000) = 0
+        THEN ''
+        ELSE CONCAT(
+          '.',
+          TRIM(TRAILING '0' FROM LPAD(
+            CAST(PMOD(UNIX_MICROS(CAST(alm.`created_at` AS TIMESTAMP)), 1000000) AS STRING),
+            6,
+            '0'
+          ))
+        )
+      END
+    ) AS lead_assigned_time,
     CAST(alm.`updated_at` AS DATE) AS lead_assigned_updated_date,
-    CAST(alm.`updated_at` AS TIMESTAMP) AS lead_assigned_updated_time,
+    CONCAT(
+      DATE_FORMAT(CAST(alm.`updated_at` AS TIMESTAMP), 'HH:mm:ss'),
+      CASE
+        WHEN PMOD(UNIX_MICROS(CAST(alm.`updated_at` AS TIMESTAMP)), 1000000) = 0
+        THEN ''
+        ELSE CONCAT(
+          '.',
+          TRIM(TRAILING '0' FROM LPAD(
+            CAST(PMOD(UNIX_MICROS(CAST(alm.`updated_at` AS TIMESTAMP)), 1000000) AS STRING),
+            6,
+            '0'
+          ))
+        )
+      END
+    ) AS lead_assigned_updated_time,
     alm.`is_active` AS lead_assigned_agent_active,
     COALESCE(alm.`group_id`, '0') AS lead_assigned_agent_group,
     gm.`name` AS lead_assigned_group_name,
@@ -553,7 +585,7 @@ WITH RankedData AS (
     alm.`updated_at` AS last_update_datetime_src,
     alm.`created_by_id` AS agent_code_created_by,
     au1.`name` AS agent_name_created_by,
-    DATE_FORMAT(CAST(alm.etl_load_date AS TIMESTAMP), CAST('yyyy-mm-dd HH:MM:SS' AS STRING)) AS rds,
+    DATE_FORMAT(CAST(alm.etl_load_date AS TIMESTAMP), 'yyyy-MM-dd hh:MM:ss') AS rds,
     RANK() OVER (
       PARTITION BY alm.`lead_id`, alm.`group_id`, alm.`created_at`
       ORDER BY alm.`updated_at` DESC NULLS FIRST
@@ -579,7 +611,7 @@ WHERE
     _uniq, _dups = tUniqRow(df_row15, ['lead_id', 'lead_assigned_agent_group', 'create_datetime_src'], case_sensitive=False)
     df_row1 = _uniq
     # --- tMap tMap_2
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_lead_id_flag", F.when(ISNULL(F.col("row1.lead_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_assignedcreatedate_flag", F.when(ISNULL(F.col("row1.lead_assigned_date")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_leadassignedtime_flag", F.when(ISNULL(F.col("row1.lead_assigned_time")), F.lit(False)).otherwise(F.lit(True)))
@@ -588,11 +620,11 @@ WHERE
     _m = _m.withColumn("__var_empcode_flag", F.when(ISNULL(F.col("row1.emp_code")), F.lit(True)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_empname_flag", F.when(ISNULL(F.col("row1.emp_name")), F.lit(True)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_leadassignedgroup_flag", F.when(ISNULL(F.col("row1.lead_assigned_agent_group")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_assigneddate_flag", F.when(ISNULL(F.col("row1.lead_assigned_date")), F.lit(True)).otherwise(isDate(F.col("row1.lead_assigned_date").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_assigneddatetime_flag", F.when(ISNULL(F.col("row1.lead_assigned_time")), F.lit(True)).otherwise(isDate(F.col("row1.lead_assigned_time").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_createdatetimesrc_flag", F.when(ISNULL(F.col("row1.create_datetime_src")), F.lit(True)).otherwise(isDate(F.col("row1.create_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_lastupdatesrc_flag", F.when(ISNULL(F.col("row1.last_update_datetime_src")), F.lit(True)).otherwise(isDate(F.col("row1.last_update_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_replication_flag", F.when(ISNULL(F.col("row1.repliciation_datetime_src")), F.lit(True)).otherwise(isDate(F.col("row1.repliciation_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_assigneddate_flag", F.when(ISNULL(F.col("row1.lead_assigned_date")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row1.lead_assigned_date"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_assigneddatetime_flag", F.when(ISNULL(F.col("row1.lead_assigned_time")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row1.lead_assigned_time"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_createdatetimesrc_flag", F.when(ISNULL(F.col("row1.create_datetime_src")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row1.create_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_lastupdatesrc_flag", F.when(ISNULL(F.col("row1.last_update_datetime_src")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row1.last_update_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_replication_flag", F.when(ISNULL(F.col("row1.repliciation_datetime_src")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row1.repliciation_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
     _m = _m.withColumn("__var_lead_id_msg", F.when((F.col("__var_lead_id_flag") == F.lit(False)), F.lit('lead_id')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_assignedcreatedate_msg", F.when((F.col("__var_assignedcreatedate_flag") == F.lit(False)), F.lit('lead_assigned_date')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_leadassignedtime_msg", F.when((F.col("__var_leadassignedtime_flag") == F.lit(False)), F.lit('lead_assigned_time')).otherwise(F.lit('')))
@@ -610,7 +642,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_lead_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_lead_id_msg"), F.lit(' invalid format')), F.lit(' ; '))), F.when((F.col("__var_assignedcreatedate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_assignedcreatedate_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_leadassignedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_leadassignedtime_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_leadassignedgroup_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_leadassignedgroup_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_assigneddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_assigneddate_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_assigneddatetime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_assigneddatetime_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_createdatetimesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_createdatetimesrc_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_lastupdatesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_lastupdatesrc_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_replication_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_replication_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_updateddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_updateddate_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_empcode_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_empcode_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_empname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_empname_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_updatedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_updatedtime_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & F.col("__var_rejection_reason").contains(F.lit('invalid format'))), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_lead_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_lead_id_msg"))), F.when((F.col("__var_assignedcreatedate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_assignedcreatedate_msg")))), F.when((F.col("__var_leadassignedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_leadassignedtime_msg")))), F.when((F.col("__var_leadassignedgroup_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_leadassignedgroup_msg")))), F.when((F.col("__var_assigneddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_assigneddate_msg")))), F.when((F.col("__var_assigneddatetime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_assigneddatetime_msg")))), F.when((F.col("__var_createdatetimesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_createdatetimesrc_msg")))), F.when((F.col("__var_lastupdatesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_lastupdatesrc_msg")))), F.when((F.col("__var_replication_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_replication_msg")))), F.when((F.col("__var_updateddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_updateddate_msg")))), F.when((F.col("__var_empcode_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_empcode_msg")))), F.when((F.col("__var_empname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_empname_msg")))), F.when((F.col("__var_updatedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_updatedtime_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_validation_Records = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("row1.lead_id").alias('lead_id'),
     F.col("row1.agent_code_lead_assigned").alias('agent_code_lead_assigned'),
@@ -719,9 +751,37 @@ WITH RankedData AS (
     alm.`agent_id` AS agent_code_lead_assigned,
     au.`name` AS agent_name_lead_assigned,
     CAST(alm.`created_at` AS DATE) AS lead_assigned_date,
-    CAST(alm.`created_at` AS TIMESTAMP) AS lead_assigned_time,
+    CONCAT(
+      DATE_FORMAT(CAST(alm.`created_at` AS TIMESTAMP), 'HH:mm:ss'),
+      CASE
+        WHEN PMOD(UNIX_MICROS(CAST(alm.`created_at` AS TIMESTAMP)), 1000000) = 0
+        THEN ''
+        ELSE CONCAT(
+          '.',
+          TRIM(TRAILING '0' FROM LPAD(
+            CAST(PMOD(UNIX_MICROS(CAST(alm.`created_at` AS TIMESTAMP)), 1000000) AS STRING),
+            6,
+            '0'
+          ))
+        )
+      END
+    ) AS lead_assigned_time,
     CAST(alm.`updated_at` AS DATE) AS lead_assigned_updated_date,
-    CAST(alm.`updated_at` AS TIMESTAMP) AS lead_assigned_updated_time,
+    CONCAT(
+      DATE_FORMAT(CAST(alm.`updated_at` AS TIMESTAMP), 'HH:mm:ss'),
+      CASE
+        WHEN PMOD(UNIX_MICROS(CAST(alm.`updated_at` AS TIMESTAMP)), 1000000) = 0
+        THEN ''
+        ELSE CONCAT(
+          '.',
+          TRIM(TRAILING '0' FROM LPAD(
+            CAST(PMOD(UNIX_MICROS(CAST(alm.`updated_at` AS TIMESTAMP)), 1000000) AS STRING),
+            6,
+            '0'
+          ))
+        )
+      END
+    ) AS lead_assigned_updated_time,
     alm.`is_active` AS lead_assigned_agent_active,
     COALESCE(alm.`group_id`, '0') AS lead_assigned_agent_group,
     gm.`name` AS lead_assigned_group_name,
@@ -731,7 +791,7 @@ WITH RankedData AS (
     alm.`updated_at` AS last_update_datetime_src,
     alm.`created_by_id` AS agent_code_created_by,
     au1.`name` AS agent_name_created_by,
-    DATE_FORMAT(CAST(alm.etl_load_date AS TIMESTAMP), CAST('yyyy-mm-dd HH:MM:SS' AS STRING)) AS rds,
+    DATE_FORMAT(CAST(alm.etl_load_date AS TIMESTAMP), 'yyyy-MM-dd hh:MM:ss') AS rds,
     RANK() OVER (
       PARTITION BY alm.`lead_id`, alm.`group_id`, alm.`created_at`
       ORDER BY alm.`updated_at` DESC NULLS FIRST
@@ -759,7 +819,7 @@ WHERE
     _uniq, _dups = tUniqRow(df_row16, ['lead_id', 'lead_assigned_agent_group', 'create_datetime_src'], case_sensitive=False)
     df_row11 = _uniq
     # --- tMap tMap_5
-    _m = df_row11.alias('row11')
+    _m = df_row11.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row11')
     _m = _m.withColumn("__var_lead_id_flag", F.when(ISNULL(F.col("row11.lead_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_assignedcreatedate_flag", F.when(ISNULL(F.col("row11.lead_assigned_date")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_leadassignedtime_flag", F.when(ISNULL(F.col("row11.lead_assigned_time")), F.lit(False)).otherwise(F.lit(True)))
@@ -768,11 +828,11 @@ WHERE
     _m = _m.withColumn("__var_empcode_flag", F.when(ISNULL(F.col("row11.emp_code")), F.lit(True)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_empname_flag", F.when(ISNULL(F.col("row11.emp_name")), F.lit(True)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_leadassignedgroup_flag", F.when(ISNULL(F.col("row11.lead_assigned_agent_group")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_assigneddate_flag", F.when(ISNULL(F.col("row11.lead_assigned_date")), F.lit(True)).otherwise(isDate(F.col("row11.lead_assigned_date").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_assigneddatetime_flag", F.when(ISNULL(F.col("row11.lead_assigned_time")), F.lit(True)).otherwise(isDate(F.col("row11.lead_assigned_time").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
-    _m = _m.withColumn("__var_createdatetimesrc_flag", F.when(ISNULL(F.col("row11.create_datetime_src")), F.lit(True)).otherwise(isDate(F.col("row11.create_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_assigneddate_flag", F.when(ISNULL(F.col("row11.lead_assigned_date")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row11.lead_assigned_date"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_assigneddatetime_flag", F.when(ISNULL(F.col("row11.lead_assigned_time")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row11.lead_assigned_time"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_createdatetimesrc_flag", F.when(ISNULL(F.col("row11.create_datetime_src")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row11.create_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
     _m = _m.withColumn("__var_lastupdatesrc_flag", F.when(ISNULL(F.col("row11.last_update_datetime_src")), F.lit(True)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_replication_flag", F.when(ISNULL(F.col("row11.repliciation_datetime_src")), F.lit(True)).otherwise(isDate(F.col("row11.repliciation_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy')))
+    _m = _m.withColumn("__var_replication_flag", F.when(ISNULL(F.col("row11.repliciation_datetime_src")), F.lit(True)).otherwise(isDate(F.coalesce(F.date_format(F.col("row11.repliciation_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy')))
     _m = _m.withColumn("__var_lead_id_msg", F.when((F.col("__var_lead_id_flag") == F.lit(False)), F.lit('lead_id')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_assignedcreatedate_msg", F.when((F.col("__var_assignedcreatedate_flag") == F.lit(False)), F.lit('lead_assigned_date')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_leadassignedtime_msg", F.when((F.col("__var_leadassignedtime_flag") == F.lit(False)), F.lit('lead_assigned_time')).otherwise(F.lit('')))
@@ -790,7 +850,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_lead_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_lead_id_msg"), F.lit(' invalid format')), F.lit(' ; '))), F.when((F.col("__var_assignedcreatedate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_assignedcreatedate_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_leadassignedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_leadassignedtime_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_leadassignedgroup_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_leadassignedgroup_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_assigneddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_assigneddate_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_assigneddatetime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_assigneddatetime_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_createdatetimesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_createdatetimesrc_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_lastupdatesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_lastupdatesrc_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_replication_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_replication_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_updateddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_updateddate_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_empcode_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_empcode_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_empname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_empname_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_updatedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_updatedtime_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & F.col("__var_rejection_reason").contains(F.lit('invalid format'))), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_lead_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_lead_id_msg"))), F.when((F.col("__var_assignedcreatedate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_assignedcreatedate_msg")))), F.when((F.col("__var_leadassignedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_leadassignedtime_msg")))), F.when((F.col("__var_leadassignedgroup_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_leadassignedgroup_msg")))), F.when((F.col("__var_assigneddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_assigneddate_msg")))), F.when((F.col("__var_assigneddatetime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_assigneddatetime_msg")))), F.when((F.col("__var_createdatetimesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_createdatetimesrc_msg")))), F.when((F.col("__var_lastupdatesrc_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_lastupdatesrc_msg")))), F.when((F.col("__var_replication_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_replication_msg")))), F.when((F.col("__var_updateddate_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_updateddate_msg")))), F.when((F.col("__var_empcode_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_empcode_msg")))), F.when((F.col("__var_empname_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_empname_msg")))), F.when((F.col("__var_updatedtime_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_updatedtime_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfvalidation_Records = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("row11.lead_id").alias('lead_id'),
     F.col("row11.agent_code_lead_assigned").alias('agent_code_lead_assigned'),
@@ -892,7 +952,11 @@ def sj_tDBInput_7():
     # --- tPostgresqlInput tDBInput_7 (log_db)
     df_row30 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

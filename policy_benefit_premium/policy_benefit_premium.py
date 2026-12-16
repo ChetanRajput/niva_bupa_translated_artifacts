@@ -572,7 +572,7 @@ def sj_tHashInput_1():
     # --- tHashInput tHashInput_1
     df_row2 = hash_get('tHashOutput_1')
     # --- tMap tMap_2
-    _m = df_row2.alias('row2')
+    _m = df_row2.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row2')
     _m = _m.withColumn("__var_doc_no_flg", F.when(ISNULL(F.col("row2.DOC_NO")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_policy_no_flg", F.when(ISNULL(F.col("row2.POLICY_NUMBER")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_min_crt_date_flg", F.when(ISNULL(F.col("row2.MIN_CRT_DATE")), F.lit(False)).otherwise(F.lit(True)))
@@ -586,7 +586,7 @@ def sj_tHashInput_1():
     _m = _m.withColumn("__var_identifier", F.when((((((F.col("__var_doc_no_flg") == F.lit(True)) & (F.col("__var_policy_no_flg") == F.lit(True))) & (F.col("__var_min_crt_date_flg") == F.lit(True))) & (F.col("__var_benefit_name_flg") == F.lit(True))) & (F.col("__var_benefit_premium_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doc_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_min_crt_date_msg"), F.lit(' is null')))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_premium_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doc_no_msg")), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_msg")))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_min_crt_date_msg")))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_name_msg")))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_premium_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out2 = _m.filter(F.col("__var_identifier")).select(
     F.col("row2.POLICY_NUMBER").alias('Policy_no'),
     F.lit(None).alias('transaction_date'),
@@ -713,7 +713,7 @@ def sj_tHashInput_2():
     # --- tHashInput tHashInput_2
     df_row11 = hash_get('tHashOutput_2')
     # --- tMap tMap_4
-    _m = df_row11.alias('row11')
+    _m = df_row11.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row11')
     _m = _m.withColumn("__var_doc_no_flg", F.when(ISNULL(F.col("row11.DOC_NO")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_policy_no_flg", F.when(ISNULL(F.col("row11.POLICY_NUMBER")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_min_crt_date_flg", F.when(ISNULL(F.col("row11.MIN_CRT_DATE")), F.lit(False)).otherwise(F.lit(True)))
@@ -727,7 +727,7 @@ def sj_tHashInput_2():
     _m = _m.withColumn("__var_identifier", F.when((((((F.col("__var_doc_no_flg") == F.lit(True)) & (F.col("__var_policy_no_flg") == F.lit(True))) & (F.col("__var_min_crt_date_flg") == F.lit(True))) & (F.col("__var_benefit_name_flg") == F.lit(True))) & (F.col("__var_benefit_premium_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doc_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_min_crt_date_msg"), F.lit(' is null')))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_premium_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doc_no_msg")), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_msg")))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_min_crt_date_msg")))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_name_msg")))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_premium_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfout2 = _m.filter(F.col("__var_identifier")).select(
     F.col("row11.POLICY_NUMBER").alias('Policy_no'),
     F.lit(None).alias('transaction_date'),

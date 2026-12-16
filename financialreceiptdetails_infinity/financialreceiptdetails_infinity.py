@@ -44,20 +44,20 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'incremental_day_count': 'Integer',
  'incremental_end_datetime': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
- 'fromemail': None,
+ 'enddateload': '',
+ 'fromemail': '',
  'fullload': None,
  'incrementalload': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'load_from_date': '01-01-1900 00:00',
  'source_system': 'INFINITY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'financialreceiptdetails_infinity',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -66,14 +66,14 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'config_file_path': '"/home/nivanewbi/financialreceiptdetails_infinity.csv"',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
  'incremental_day_count': '1',
- 'incremental_end_datetime': None}  # non-secret values from the Talend context file
+ 'incremental_end_datetime': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -438,8 +438,8 @@ WHERE
     # --- tMap tMap_1
     _m = df_row1.alias('row1')
     _m = _m.withColumn("__var_app_no_flg", F.when(ISNULL(F.col("row1.application_number")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.col("row1.create_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
-    _m = _m.withColumn("__var_upd_src_flg", isDate(F.col("row1.upd_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.coalesce(F.date_format(F.col("row1.create_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_upd_src_flg", isDate(F.coalesce(F.date_format(F.col("row1.upd_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_app_no_msg", F.when((F.col("__var_app_no_flg") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_createdatetime_src_msg", F.when((F.col("__var_createdatetime_src_flg") == F.lit(False)), F.lit('create_datetime_src')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_upd_src_msg", F.when((F.col("__var_upd_src_flg") == F.lit(False)), F.lit('upd_datetime_src')).otherwise(F.lit('')))
@@ -607,7 +607,11 @@ def sj_tDBInput_6():
     # --- tPostgresqlInput tDBInput_6 (log_db)
     df_row17 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -657,7 +661,11 @@ def sj_tDBInput_7():
     # --- tPostgresqlInput tDBInput_7 (log_db)
     df_row30 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -727,8 +735,8 @@ WHERE
     # --- tMap tMap_5
     _m = df_row11.alias('row11')
     _m = _m.withColumn("__var_app_no_flg", F.when(ISNULL(F.col("row11.application_number")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.col("row11.create_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
-    _m = _m.withColumn("__var_upd_src_flg", isDate(F.col("row11.upd_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.coalesce(F.date_format(F.col("row11.create_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_upd_src_flg", isDate(F.coalesce(F.date_format(F.col("row11.upd_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_app_no_msg", F.when((F.col("__var_app_no_flg") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_createdatetime_src_msg", F.when((F.col("__var_createdatetime_src_flg") == F.lit(False)), F.lit('create_datetime_src')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_upd_src_msg", F.when((F.col("__var_upd_src_flg") == F.lit(False)), F.lit('upd_datetime_src')).otherwise(F.lit('')))

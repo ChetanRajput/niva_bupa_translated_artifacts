@@ -44,24 +44,24 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'control_table': 'String',
  'error_logs_table': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
- 'source_system': None,
+ 'source_system': '',
  'source_table_name': 'customer_master',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'customer_master_limited',
  'config_file_path': '"/home/nivanewbi/context_customer_master_issuance_mv.csv"',
- 'last_load_date': None,
- 'saltkey': None,
+ 'last_load_date': '',
+ 'saltkey': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'source_system2': None,
+ 'source_system2': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'cur_mdm_master',
- 'sourcedbmainschema2': None,
- 'startdateload': None,
+ 'sourcedbmainschema2': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -69,7 +69,7 @@ CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
@@ -370,8 +370,9 @@ def sj_tDBRow_1():
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1
     # schema log_db resolved at translation time from context.targetdblogschema
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
     run_sql(f"""
-TRUNCATE TABLE   `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.target_table_name}`
+DELETE FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.target_table_name}`
 """)
     sj_tJava_11()  # COMPONENT_OK tDBRow_1 -> tJava_11
 

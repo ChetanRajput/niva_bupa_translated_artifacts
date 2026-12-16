@@ -553,7 +553,7 @@ WITH cte_bf_hist AS (
     CASE
       WHEN SUBSTRING(cus.`CONT_NO`, 1, 1) = '3'
       THEN 'B2C'
-      WHEN cus.`IS_MASTER_POLICY_CONCEPT` IN ('2', '4')
+      WHEN cus.`IS_MASTER_POLICY_CONCEPT` IN (2, 4)
       THEN 'B2O'
       WHEN cus.`IS_MASTER_POLICY_CONCEPT` IS NULL
       THEN 'B2B'

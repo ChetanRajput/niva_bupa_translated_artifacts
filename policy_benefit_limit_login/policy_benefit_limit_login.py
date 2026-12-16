@@ -231,8 +231,18 @@ def sj_tDBRow_1():
     """Talend subjob starting at tDBRow_1."""
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1 (policy_benefit_temp)
-    # @@STUB:S4478765ce2@@ sql: expected one statement, got 2
-    raise NotImplementedError("S4478765ce2: tPostgresqlRow tDBRow_1, see todo.json")
+    # 2 statements, run in order
+    # schema log_db resolved at translation time from context.targetdblogschema
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.login_temp_table_name1}`
+WHERE
+  1 = 1
+""")
+    # schema log_db resolved at translation time from context.targetdblogschema
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.login_delta_tbl}`
+""")
 
 def sj_tPostjob_1():
     """Talend subjob starting at tPostjob_1."""
@@ -516,8 +526,37 @@ def sj_tDBInput_6():
     """Talend subjob starting at tDBInput_6."""
     globalMap["__current_component"] = 'tDBInput_6'
     # --- tPostgresqlInput tDBInput_6 (W_NB_Plan_Details_Table)
-    # @@STUB:S7c8a05e7ed@@ sql: schema comes from context.schema_name, which has no value in the context file
-    raise NotImplementedError("S7c8a05e7ed: tPostgresqlInput tDBInput_6, see todo.json")
+    # table context.schema_name.context.p_table_name: Unity Catalog name mapped at run time
+    # schema WDMS resolved at translation time from context.sourcedbmainschema
+    df_row6 = by_position(read_sql(f"""
+SELECT
+  LTRIM(RTRIM('{context.benefit_name}')) AS `benefit_name`,
+  LTRIM(RTRIM('{context.schema_name}')) AS `schema_name`,
+  LTRIM(RTRIM('{context.p_table_name}')) AS `table_name`,
+  LTRIM(RTRIM('{context.column_name}')) AS `column_name`,
+  CAST(`{context.column_name}` AS STRING) AS `M1`,
+  '{context.name}',
+  '' AS `key1`,
+  B.`W_NB_AppID` AS `key2`
+FROM (
+  SELECT
+    *
+  FROM (
+    SELECT
+      `W_NB_AppID`,
+      `W_NB_WIName`,
+      ROW_NUMBER() OVER (PARTITION BY `W_NB_AppID` ORDER BY `W_NB_Update_DATETIME` DESC NULLS FIRST) AS rwn
+    FROM `nivabupa_{env}_wdms_catalog`.nivabupa_wdms_raw.W_NB_EXT_Table
+  ) AS ab
+  WHERE
+    rwn = 1
+) AS B
+INNER JOIN {uc_table(context.schema_name, context.p_table_name, env)} AS A
+  ON A.`W_NB_WIName` = B.`W_NB_WIName`
+WHERE
+  LENGTH(`{context.column_name}`) > 0 /* and B.\"W_NB_AppID\"='12025084' */ /* and A.\"W_NB_Update_DATETIME\" >='2021-04-01 00:00:00' */
+"""), ['benefit_name', 'schema_name', 'table_name', 'column_name', 'M1', 'name', 'key1', 'key2'])
+    df_row6 = talend_schema(df_row6, [('benefit_name', 'String'), ('schema_name', 'String'), ('table_name', 'String'), ('column_name', 'String'), ('M1', 'String'), ('name', 'String'), ('key1', 'String'), ('key2', 'String')])
     # --- tPostgresqlOutput tDBOutput_2 (policy_benefit_limit_temp)
     _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.login_temp_table_name1}"
     _res = write_delta(df_row6.select(F.col("benefit_name").alias("benefit_name"), F.col("schema_name").alias("schema_name"), F.col("table_name").alias("table_name"), F.col("column_name").alias("column_name"), F.col("M1").alias("M1"), F.col("name").alias("name"), F.col("key1").alias("key1"), F.col("key2").alias("key2")), _t, 'INSERT')
@@ -1634,8 +1673,43 @@ def sj_tDBInput_18():
     """Talend subjob starting at tDBInput_18."""
     globalMap["__current_component"] = 'tDBInput_18'
     # --- tPostgresqlInput tDBInput_18 (W_NB_Plan_Details_Table)
-    # @@STUB:S5940385ab0@@ sql: schema comes from context.schema_name, which has no value in the context file
-    raise NotImplementedError("S5940385ab0: tPostgresqlInput tDBInput_18, see todo.json")
+    # table context.schema_name.context.p_table_name: Unity Catalog name mapped at run time
+    # schema log_db resolved at translation time from context.sourcedblogschema
+    # schema WDMS resolved at translation time from context.sourcedbmainschema
+    df_row27 = by_position(read_sql(f"""
+SELECT
+  LTRIM(RTRIM('{context.benefit_name}')) AS `benefit_name`,
+  LTRIM(RTRIM('{context.schema_name}')) AS `schema_name`,
+  LTRIM(RTRIM('{context.p_table_name}')) AS `table_name`,
+  LTRIM(RTRIM('{context.column_name}')) AS `column_name`,
+  CAST(`{context.column_name}` AS STRING) AS `M1`,
+  '{context.name}',
+  '' AS `key1`,
+  B.`W_NB_AppID` AS `key2`
+FROM (
+  SELECT
+    *
+  FROM (
+    SELECT
+      `W_NB_AppID`,
+      `W_NB_WIName`,
+      ROW_NUMBER() OVER (PARTITION BY `W_NB_AppID` ORDER BY `W_NB_Update_DATETIME` DESC NULLS FIRST) AS rwn
+    FROM `nivabupa_{env}_wdms_catalog`.nivabupa_wdms_raw.W_NB_EXT_Table
+  ) AS ab
+  WHERE
+    rwn = 1
+) AS B
+INNER JOIN {uc_table(context.schema_name, context.p_table_name, env)} AS A
+  ON A.`W_NB_WIName` = B.`W_NB_WIName`
+/* length(\"{context.column_name}\")>0 and */
+WHERE
+  B.`W_NB_AppID` /* and B.\"W_NB_AppID\"='13204171' */ IN (
+    SELECT
+      application_id
+    FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.login_delta_table_name}`
+  ) /* and A.\"W_NB_Update_DATETIME\" >= '{context.last_load_date3}' */ /* and A.\"W_NB_Update_DATETIME\" > '2024-10-01 00:00:00' */
+"""), ['benefit_name', 'schema_name', 'table_name', 'column_name', 'M1', 'name', 'key1', 'key2'])
+    df_row27 = talend_schema(df_row27, [('benefit_name', 'String'), ('schema_name', 'String'), ('table_name', 'String'), ('column_name', 'String'), ('M1', 'String'), ('name', 'String'), ('key1', 'String'), ('key2', 'String')])
     # --- tPostgresqlOutput tDBOutput_12 (policy_benefit_limit_temp)
     _t = f"nivabupa_{env}_audit_catalog.nivabupa_audit_curated.{context.login_temp_table_name1}"
     _res = write_delta(df_row27.select(F.col("benefit_name").alias("benefit_name"), F.col("schema_name").alias("schema_name"), F.col("table_name").alias("table_name"), F.col("column_name").alias("column_name"), F.col("M1").alias("M1"), F.col("name").alias("name"), F.col("key1").alias("key1"), F.col("key2").alias("key2")), _t, 'INSERT')

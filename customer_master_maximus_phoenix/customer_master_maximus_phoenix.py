@@ -43,7 +43,7 @@ def sj_tRunJob_1():
     """Talend subjob starting at tRunJob_1."""
     globalMap["__current_component"] = 'tRunJob_1'
     # --- tRunJob tRunJob_1
-    run_child_job('./customer_master_maximus_1', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./customer_master_maximus_1', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tJava_2():
     """Talend subjob starting at tJava_2."""
@@ -56,7 +56,7 @@ def sj_tRunJob_2():
     """Talend subjob starting at tRunJob_2."""
     globalMap["__current_component"] = 'tRunJob_2'
     # --- tRunJob tRunJob_2
-    run_child_job('./customer_master_maximus_2', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./customer_master_maximus_2', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tJava_3():
     """Talend subjob starting at tJava_3."""
@@ -69,13 +69,13 @@ def sj_tRunJob_3():
     """Talend subjob starting at tRunJob_3."""
     globalMap["__current_component"] = 'tRunJob_3'
     # --- tRunJob tRunJob_3
-    run_child_job('./customer_master_phoenix_1', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./customer_master_phoenix_1', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tRunJob_4():
     """Talend subjob starting at tRunJob_4."""
     globalMap["__current_component"] = 'tRunJob_4'
     # --- tRunJob tRunJob_4
-    run_child_job('./customer_master_maximus_3', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./customer_master_maximus_3', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     sj_tRunJob_2()  # SUBJOB_OK tRunJob_4 -> tRunJob_2
 
 def sj_tJava_6():

@@ -51,22 +51,22 @@ CONTEXT_TYPES = {'load_from_date': 'String',
 CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
  'source_system': 'INFINITY',
  'source_table_name': 'infinity_app_merged_tbl',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'entity_bank_master_infinity',
- 'dbclass': None,
- 'last_load_date': None,
- 'saltkey': None,
+ 'dbclass': '',
+ 'last_load_date': '',
+ 'saltkey': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'source_system2': None,
+ 'source_system2': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
- 'sourcedbmainschema2': None,
- 'startdateload': None,
+ 'sourcedbmainschema2': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -74,16 +74,16 @@ CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'max_rejection_id': '0',
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
- 'hist_table_name': None,
+ 'hist_table_name': '',
  'rejected_records_table': 'rejected_records',
  'config_file_path': '"/home/nivanewbi/context_entity_bank_master_infinity.txt"',
  'incremental_day_count': '1',
- 'incremental_end_datetime': None}  # non-secret values from the Talend context file
+ 'incremental_end_datetime': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -488,7 +488,7 @@ WHERE
 """), ['application_id', 'application_number', 'coi_number', 'bank_account_number', 'bank_ifsc_code', 'bank_name', 'account_type', 'create_date', 'upd_date', 'loan_account_no', 'replicationdatetime', 'partner_code'])
     df_row15 = talend_schema(df_row15, [('application_id', 'String'), ('application_number', 'String'), ('coi_number', 'String'), ('bank_account_number', 'String'), ('bank_ifsc_code', 'String'), ('bank_name', 'String'), ('account_type', 'String'), ('create_date', 'Date'), ('upd_date', 'Date'), ('loan_account_no', 'String'), ('replicationdatetime', 'Date'), ('partner_code', 'String')])
     # --- tMap tMap_1
-    _m = df_row15.alias('row15')
+    _m = df_row15.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row15')
     _m = _m.withColumn("__var_application_number_flag", F.when(ISNULL(F.col("row15.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_coi_number_flag", F.when(ISNULL(F.col("row15.coi_number")), F.lit(True)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_number_msg", F.when((F.col("__var_application_number_flag") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -497,7 +497,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_coi_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_coi_number_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_number_msg")), F.when((F.col("__var_coi_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_coi_number_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     _m = _m.withColumn("__var_source_application", concat_java(F.lit('INFINITY '), F.when(((F.col("row15.partner_code").isNull() | (F.col("row15.partner_code") == F.lit(''))) | (F.length(TRIM(F.col("row15.partner_code"))) == F.lit(0))), F.lit('NA')).otherwise(F.col("row15.partner_code"))))
     df_copyOfoutput = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.lit('NA').alias('membership_id'),
@@ -625,7 +625,7 @@ WHERE
 """), ['application_id', 'application_number', 'coi_number', 'bank_account_number', 'bank_ifsc_code', 'bank_name', 'account_type', 'create_date', 'upd_date', 'loan_account_no', 'replicationdatetime', 'partner_code'])
     df_row1 = talend_schema(df_row1, [('application_id', 'String'), ('application_number', 'String'), ('coi_number', 'String'), ('bank_account_number', 'String'), ('bank_ifsc_code', 'String'), ('bank_name', 'String'), ('account_type', 'String'), ('create_date', 'Date'), ('upd_date', 'Date'), ('loan_account_no', 'String'), ('replicationdatetime', 'Date'), ('partner_code', 'String')])
     # --- tMap tMap_3
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_application_number_flag", F.when(ISNULL(F.col("row1.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_coi_number_flag", F.when(ISNULL(F.col("row1.coi_number")), F.lit(True)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_number_msg", F.when((F.col("__var_application_number_flag") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -634,7 +634,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_coi_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_coi_number_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_number_msg")), F.when((F.col("__var_coi_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_coi_number_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     _m = _m.withColumn("__var_source_application", concat_java(F.lit('INFINITY '), F.when(((F.col("row1.partner_code").isNull() | (F.col("row1.partner_code") == F.lit(''))) | (F.length(TRIM(F.col("row1.partner_code"))) == F.lit(0))), F.lit('NA')).otherwise(F.col("row1.partner_code"))))
     df_copyOfcopyOfoutput = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.lit('NA').alias('membership_id'),

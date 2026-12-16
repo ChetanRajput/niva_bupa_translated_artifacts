@@ -95,20 +95,20 @@ def sj_tRunJob_3():
     """Talend subjob starting at tRunJob_3."""
     globalMap["__current_component"] = 'tRunJob_3'
     # --- tRunJob tRunJob_3
-    run_child_job('./policy_premium_bf_txn_maximus', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./policy_premium_bf_txn_maximus', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tRunJob_4():
     """Talend subjob starting at tRunJob_4."""
     globalMap["__current_component"] = 'tRunJob_4'
     # --- tRunJob tRunJob_4
-    run_child_job('./policy_premium_bf_txn_phoenix', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./policy_premium_bf_txn_phoenix', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tRunJob_1():
     """Talend subjob starting at tRunJob_1."""
     globalMap["__current_component"] = 'tRunJob_1'
     try:
         # --- tRunJob tRunJob_1
-        run_child_job('./policy_premium_emi_cancelation', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./policy_premium_emi_cancelation', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_1()  # COMPONENT_ERROR tRunJob_1 -> tDie_1
@@ -119,7 +119,7 @@ def sj_tRunJob_2():
     globalMap["__current_component"] = 'tRunJob_2'
     try:
         # --- tRunJob tRunJob_2
-        run_child_job('./policy_premium_emi_reversal', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./policy_premium_emi_reversal', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_2()  # COMPONENT_ERROR tRunJob_2 -> tDie_2
@@ -143,10 +143,22 @@ def sj_tParallelize_1():
     # --- tParallelize tParallelize_1
     # tParallelize tParallelize_1: nothing to do on Databricks (Delta, no connections)
     pass
-    sj_tRunJob_3()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tRunJob_4()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tRunJob_2()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tRunJob_1()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
+    try:
+        sj_tRunJob_3()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tRunJob_3', _branch_exc)
+    try:
+        sj_tRunJob_4()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tRunJob_4', _branch_exc)
+    try:
+        sj_tRunJob_2()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tRunJob_2', _branch_exc)
+    try:
+        sj_tRunJob_1()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tRunJob_1', _branch_exc)
     # PARALLELIZE -> tRunJob_5 is deactivated
 
 def sj_tRunJob_5():

@@ -38,12 +38,12 @@ CONTEXT_DEFAULTS = {'config_file_path': '"/home/nivanewbi/context_group_manual_i
  'toemail': None,
  'fromemail': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
- 'last_load_date': None,
+ 'last_load_date': '',
  'target_table_name': 'group_manual_issuance_b2o',
- 'source_system': None,
+ 'source_system': '',
  'incrementalload': None,
- 'incremental_end_datetime': None,
- 'load_from_date': None}  # non-secret values from the Talend context file
+ 'incremental_end_datetime': '',
+ 'load_from_date': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -507,8 +507,23 @@ def sj_tDBRow_1():
     """Talend subjob starting at tDBRow_1."""
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1 (application_master_group)
-    # @@STUB:Sbf54456dd1@@ sql: expected one statement, got 2
-    raise NotImplementedError("Sbf54456dd1: tPostgresqlRow tDBRow_1, see todo.json")
+    # 2 statements, run in order
+    run_sql(f"""
+DROP TABLE `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.group_manual_issuance_b2o_temp
+""")
+    run_sql(f"""
+CREATE TABLE `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.group_manual_issuance_b2o_temp
+USING DELTA AS
+(
+  SELECT DISTINCT
+    coi_number
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.application_master_infinity
+  UNION ALL
+  SELECT DISTINCT
+    coi_number
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.application_master_cypher
+)
+""")
     sj_tDBInput_3()  # SUBJOB_OK tDBRow_1 -> tDBInput_3
 
 def sj_tDBInput_9():

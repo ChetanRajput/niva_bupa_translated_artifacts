@@ -584,7 +584,7 @@ INNER JOIN `RAISE_REMARKS` AS b
   ON a.`GID` = b.`POLICY_GID`
 WHERE
   a.is_deleted = 'N'
-  AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+  AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN (99999999999999)
   AND a.`VERSION` = 1
 """), ['application_id', 'application_number', 'application_form_id', 'application_status', 'create_datetime_src', 'upd_datetime_src', 'pendency_reason'])
     df_row1 = talend_schema(df_row1, [('application_id', 'String'), ('application_number', 'String'), ('application_form_id', 'String'), ('application_status', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('pendency_reason', 'String')])
@@ -631,7 +631,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
   GROUP BY
     `DERIVED_APPLICATION_ID`
 ), `RAISE_REMARKS` AS (
@@ -668,7 +668,7 @@ INNER JOIN `RAISE_REMARKS` AS b
   ON a.`GID` = b.`POLICY_GID`
 WHERE
   a.is_deleted = 'N'
-  AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+  AND NOT CAST(a.`APPLICATION_ID` AS STRING) IN (99999999999999)
   AND a.`APPLICATION_ID` IN (
     SELECT
       application_id

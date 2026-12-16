@@ -44,30 +44,30 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'config_file_path': 'String',
  'environment': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'dbclass': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'enddateload': None,
+ 'dbclass': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'saltkey': None,
- 'startdateload': None,
+ 'saltkey': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_ohi',
  'toemail': None,
- 'last_load_date': None,
- 'load_from_date': None,
+ 'last_load_date': '',
+ 'load_from_date': '',
  'source_system': 'OHI_POLICY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'OHI_CLAIM',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'ohi_claim_tracker',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
@@ -397,7 +397,7 @@ def sj_tDBInput_2():
     # --- tPostgresqlOutput tDBOutput_2 (ohi_claim_tracker)
     _t = f"nivabupa_{env}_ohi_catalog.nivabupa_ohi_curated.{context.target_table_name}"
     run_sql(f"DELETE FROM {_t}")
-    _res = write_delta(df_row1.select(F.col("CLAIM").alias("CLAIM"), F.col("VERSION").alias("VERSION"), F.col("TYPE").alias("TYPE"), F.col("CLAIMTYPE").alias("CLAIMTYPE"), F.col("PROVIDER_CODE").alias("PROVIDER_CODE"), F.col("PROVIDER_NAME").alias("PROVIDER_NAME"), F.col("PROVIDER_CITY").alias("PROVIDER_CITY"), F.col("PROVIDER_STATE").alias("PROVIDER_STATE"), F.col("PROVIDER_NETWORK_STATUS").alias("PROVIDER_NETWORK_STATUS"), F.col("PREAUTHID").alias("PREAUTHID"), F.col("MEMBERCODE").alias("MEMBERCODE"), F.col("MEMBERNAME").alias("MEMBERNAME"), F.col("GENDER").alias("GENDER"), F.col("PROPOSER").alias("PROPOSER"), F.col("CHANNEL").alias("CHANNEL"), F.col("MEMBER_STATE").alias("MEMBER_STATE"), F.col("DATEOFBIRTH").alias("DATEOFBIRTH"), F.col("PLAN_NAME").alias("PLAN_NAME"), F.col("POLICY_PRODUCT").alias("POLICY_PRODUCT"), F.col("CONTRACTNUMBER").alias("CONTRACTNUMBER"), F.col("POL_START_DATE").alias("POL_START_DATE"), F.col("POL_END_DATE").alias("POL_END_DATE"), F.col("CLAIM_RECEIVE_DATE").alias("CLAIM_RECEIVE_DATE"), F.col("ADMISSION_DATE").alias("ADMISSION_DATE"), F.col("DISCHARGE_DATE").alias("DISCHARGE_DATE"), F.col("CLAIM_INTIMATION_DATE").alias("CLAIM_INTIMATION_DATE"), F.col("LAST_DOC_RECEIVED_DATE").alias("LAST_DOC_RECEIVED_DATE"), F.col("REG_DATE").alias("REG_DATE"), F.col("MISSING_INFO_QUERY_DATE").alias("MISSING_INFO_QUERY_DATE"), F.col("DATE_OF_REOPENING").alias("DATE_OF_REOPENING"), F.col("APPROVAL_DATE").alias("APPROVAL_DATE"), F.col("CLAIM_DECISION_DATE").alias("CLAIM_DECISION_DATE"), F.col("CLAIM_DECISION_USER").alias("CLAIM_DECISION_USER"), F.col("ISSUE_PAYMENT_DATE").alias("ISSUE_PAYMENT_DATE"), F.col("ISSUE_PAYMENT_USER").alias("ISSUE_PAYMENT_USER"), F.col("DEBIT_NOTE_NUMBER").alias("DEBIT_NOTE_NUMBER"), F.col("DEBIT_NOTE_SUBMISSION").alias("DEBIT_NOTE_SUBMISSION"), F.col("PAYMENT_MODE").alias("PAYMENT_MODE"), F.col("PAYMENT_STATUS").alias("PAYMENT_STATUS"), F.col("PAYMENT_REFERENCE_NUMBER").alias("PAYMENT_REFERENCE_NUMBER"), F.col("REASON_FOR_DECLINATION").alias("REASON_FOR_DECLINATION"), F.col("TOTAL_PAID_AMOUNT").alias("TOTAL_PAID_AMOUNT"), F.col("APPROVED_AMOUNT_AFTER_REOPENING").alias("APPROVED_AMOUNT_AFTER_REOPENING"), F.col("PAID_AMOUNT_AFTER_REOPENING").alias("PAID_AMOUNT_AFTER_REOPENING"), F.col("DATE_OF_PAYMENT_AFTER_REOPENING").alias("DATE_OF_PAYMENT_AFTER_REOPENING"), F.col("CLAIMSTATUS").alias("CLAIMSTATUS"), F.col("TOTAL_BILLED_AMOUNT").alias("TOTAL_BILLED_AMOUNT"), F.col("TOTAL_COVERED_AMOUNT").alias("TOTAL_COVERED_AMOUNT"), F.col("TOTAL_REJECTED_AMOUNT").alias("TOTAL_REJECTED_AMOUNT"), F.col("TOTAL_PRE_AUTH_APPROVED_AMOUNT").alias("TOTAL_PRE_AUTH_APPROVED_AMOUNT"), F.col("SUMINSURED").alias("SUMINSURED"), F.col("PROCEDURES").alias("PROCEDURES"), F.col("ICD_CODE").alias("ICD_CODE"), F.col("ICD_DESCRIPTION").alias("ICD_DESCRIPTION"), F.col("POLICY_NUMBER").alias("POLICY_NUMBER"), F.col("LINE_OF_BUSINESS").alias("LINE_OF_BUSINESS"), F.col("FLOATER_TYPE").alias("FLOATER_TYPE"), F.col("PORTABILITY_INDICATOR").alias("PORTABILITY_INDICATOR"), F.col("MAX_BUPA_BRANCH_LOCATION").alias("MAX_BUPA_BRANCH_LOCATION"), F.col("AGENT_CODE").alias("AGENT_CODE"), F.col("LAST_AMEND_USER_NAME").alias("LAST_AMEND_USER_NAME"), F.col("LAST_AMEND_DATE").alias("LAST_AMEND_DATE"), F.col("Reserve_Amount").alias("Reserve_Amount"), F.col("RI_RATE").alias("RI_RATE"), F.col("RIValue").alias("RIValue"), F.col("LAST_UPDATED_DATE_AND_TIME").alias("LAST_UPDATED_DATE_AND_TIME")), _t, 'INSERT')
+    _res = write_delta(df_row1.select(F.col("CLAIM").alias("CLAIM"), F.col("VERSION").alias("VERSION"), F.col("TYPE").alias("TYPE"), F.col("CLAIMTYPE").alias("CLAIMTYPE"), F.col("PROVIDER_CODE").alias("PROVIDER_CODE"), F.col("PROVIDER_NAME").alias("PROVIDER_NAME"), F.col("PROVIDER_CITY").alias("PROVIDER_CITY"), F.col("PROVIDER_STATE").alias("PROVIDER_STATE"), F.col("PROVIDER_NETWORK_STATUS").alias("PROVIDER_NETWORK_STATUS"), F.col("PREAUTHID").alias("PREAUTHID"), F.col("MEMBERCODE").alias("MEMBERCODE"), F.col("MEMBERNAME").alias("MEMBERNAME"), F.col("GENDER").alias("GENDER"), F.col("PROPOSER").alias("PROPOSER"), F.col("CHANNEL").alias("CHANNEL"), F.col("MEMBER_STATE").alias("MEMBER_STATE"), F.col("DATEOFBIRTH").alias("DATEOFBIRTH"), F.col("PLAN_NAME").alias("PLAN_NAME"), F.col("POLICY_PRODUCT").alias("POLICY_PRODUCT"), F.col("CONTRACTNUMBER").alias("CONTRACTNUMBER"), F.col("POL_START_DATE").alias("POL_START_DATE"), F.col("POL_END_DATE").alias("POL_END_DATE"), F.col("CLAIM_RECEIVE_DATE").alias("CLAIM_RECEIVE_DATE"), F.col("ADMISSION_DATE").alias("ADMISSION_DATE"), F.col("DISCHARGE_DATE").alias("DISCHARGE_DATE"), F.col("CLAIM_INTIMATION_DATE").alias("CLAIM_INTIMATION_DATE"), F.col("LAST_DOC_RECEIVED_DATE").alias("LAST_DOC_RECEIVED_DATE"), F.col("REG_DATE").alias("REG_DATE"), F.col("MISSING_INFO_QUERY_DATE").alias("MISSING_INFO_QUERY_DATE"), F.col("DATE_OF_REOPENING").alias("DATE_OF_REOPENING"), F.col("APPROVAL_DATE").alias("APPROVAL_DATE"), F.col("CLAIM_DECISION_DATE").alias("CLAIM_DECISION_DATE"), F.col("CLAIM_DECISION_USER").alias("CLAIM_DECISION_USER"), F.col("ISSUE_PAYMENT_DATE").alias("ISSUE_PAYMENT_DATE"), F.col("ISSUE_PAYMENT_USER").alias("ISSUE_PAYMENT_USER"), F.col("DEBIT_NOTE_NUMBER").alias("DEBIT_NOTE_NUMBER"), F.col("DEBIT_NOTE_SUBMISSION").alias("DEBIT_NOTE_SUBMISSION"), F.col("PAYMENT_MODE").alias("PAYMENT_MODE"), F.col("PAYMENT_STATUS").alias("PAYMENT_STATUS"), F.col("PAYMENT_REFERENCE_NUMBER").alias("PAYMENT_REFERENCE_NUMBER"), F.col("REASON_FOR_DECLINATION").alias("REASON_FOR_DECLINATION"), F.col("TOTAL_PAID_AMOUNT").alias("TOTAL_PAID_AMOUNT"), F.col("APPROVED_AMOUNT_AFTER_REOPENING").alias("APPROVED_AMOUNT_AFTER_REOPENING"), F.col("PAID_AMOUNT_AFTER_REOPENING").alias("PAID_AMOUNT_AFTER_REOPENING"), F.col("DATE_OF_PAYMENT_AFTER_REOPENING").alias("DATE_OF_PAYMENT_AFTER_REOPENING"), F.col("CLAIMSTATUS").alias("CLAIMSTATUS"), F.col("TOTAL_BILLED_AMOUNT").alias("TOTAL_BILLED_AMOUNT"), F.col("TOTAL_COVERED_AMOUNT").alias("TOTAL_COVERED_AMOUNT"), F.col("TOTAL_REJECTED_AMOUNT").alias("TOTAL_REJECTED_AMOUNT"), F.col("TOTAL_PRE_AUTH_APPROVED_AMOUNT").alias("TOTAL_PRE_AUTH_APPROVED_AMOUNT"), F.col("SUMINSURED").alias("SUMINSURED"), F.col("PROCEDURES").alias("PROCEDURES"), F.col("ICD_CODE").alias("ICD_CODE"), F.col("ICD_DESCRIPTION").alias("ICD_DESCRIPTION"), F.col("POLICY_NUMBER").alias("POLICY_NUMBER"), F.col("LINE_OF_BUSINESS").alias("LINE_OF_BUSINESS"), F.col("FLOATER_TYPE").alias("FLOATER_TYPE"), F.col("PORTABILITY_INDICATOR").alias("PORTABILITY_INDICATOR"), F.col("MAX_BUPA_BRANCH_LOCATION").alias("MAX_BUPA_BRANCH_LOCATION"), F.col("AGENT_CODE").alias("AGENT_CODE"), F.col("LAST_AMEND_USER_NAME").alias("LAST_AMEND_USER_NAME"), F.col("LAST_AMEND_DATE").alias("LAST_AMEND_DATE"), F.col("Reserve_Amount").alias("Reserve Amount"), F.col("RI_RATE").alias("RI_RATE"), F.col("RIValue").alias("RIValue"), F.col("LAST_UPDATED_DATE_AND_TIME").alias("LAST_UPDATED_DATE_AND_TIME")), _t, 'INSERT')
     for _k, _v in _res.items():
         globalMap["tDBOutput_2_" + _k] = _v
 

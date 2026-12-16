@@ -40,13 +40,13 @@ CONTEXT_DEFAULTS = {'config_file_path': '"/home/nivanewbi/context_member_benefit
  'toemail': None,
  'fromemail': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
- 'last_load_date': None,
+ 'last_load_date': '',
  'target_table_name': 'member_benefit_premium_group_summary',
- 'source_system': None,
+ 'source_system': '',
  'incrementalload': None,
- 'incremental_end_datetime': None,
- 'load_from_date': None,
- 'source_table_name': None,
+ 'incremental_end_datetime': '',
+ 'load_from_date': '',
+ 'source_table_name': '',
  'error_logs_table': 'error_logs'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")

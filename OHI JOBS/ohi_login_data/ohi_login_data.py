@@ -726,15 +726,19 @@ WITH `ADDR_TYPE_CURRENT` AS (
 ), `FIN_REG` AS (
   SELECT
     `APPLICATION_ID`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(STRUCT(`APPLICATION_ID` AS k0, CAST(`MODE_OF_PAYMENT_DESCR` AS STRING) AS v))
+    CASE
+      WHEN COUNT(`MODE_OF_PAYMENT_DESCR`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(STRUCT(`APPLICATION_ID` AS k0, CAST(`MODE_OF_PAYMENT_DESCR` AS STRING) AS v))
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      ' ~ '
-    ) AS `MODE_OF_PAYMENT_DESCR`,
+        ' ~ '
+      )
+    END AS `MODE_OF_PAYMENT_DESCR`,
     SUM(`AMOUNT`) AS `AMOUNT`
   FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.FIN_REGISTRATIONS_BV
   WHERE

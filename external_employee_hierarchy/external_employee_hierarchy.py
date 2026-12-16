@@ -24,7 +24,7 @@ def sj_tRunJob_1():
     """Talend subjob starting at tRunJob_1."""
     globalMap["__current_component"] = 'tRunJob_1'
     # --- tRunJob tRunJob_1
-    run_child_job('./external_emp_hierarchy_stg', context, dbutils, transmit_whole_context=False, params={}, die_on_error=False)
+    run_child_job('./external_emp_hierarchy_stg', context, dbutils, transmit_whole_context=False, params={}, die_on_error=True)
 
 def sj_tJava_1():
     """Talend subjob starting at tJava_1."""
@@ -38,7 +38,7 @@ def sj_tRunJob_2():
     """Talend subjob starting at tRunJob_2."""
     globalMap["__current_component"] = 'tRunJob_2'
     # --- tRunJob tRunJob_2
-    run_child_job('./external_emp_hierarchy_ods', context, dbutils, transmit_whole_context=False, params={}, die_on_error=False)
+    run_child_job('./external_emp_hierarchy_ods', context, dbutils, transmit_whole_context=False, params={}, die_on_error=True)
 
 def sj_tJava_2():
     """Talend subjob starting at tJava_2."""

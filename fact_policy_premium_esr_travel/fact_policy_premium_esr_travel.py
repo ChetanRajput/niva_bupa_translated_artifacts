@@ -61,25 +61,25 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'error_logs_table': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'source_system': 'beacon',
- 'source_table_name': None,
- 'table_name': None,
+ 'source_table_name': '',
+ 'table_name': '',
  'target_table_name': 'fact_policy_premium_esr_travel',
- 'context_file_path': None,
- 'last_load_date': None,
- 'saltkey': None,
+ 'context_file_path': '',
+ 'last_load_date': '',
+ 'saltkey': '',
  'proceed_flag': None,
- 'last_load_date_control_lookup': None,
- 'last_load_date_control_main': None,
- 'where': None,
+ 'last_load_date_control_lookup': '',
+ 'last_load_date_control_main': '',
+ 'where': '',
  'lookup_table_data_change': None,
  'endloop': None,
  'endtime': None,
  'limit': None,
  'offset': None,
- 'source_system2': None,
- 'sourcedbmainschema2': None,
+ 'source_system2': '',
+ 'sourcedbmainschema2': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
@@ -87,21 +87,21 @@ CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'beacon',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'dwh_sales',
- 'targetdbmainschema2': None,
- 'targetdbmainschema3': None,
- 'targetdbmainschema4': None,
+ 'targetdbmainschema2': '',
+ 'targetdbmainschema3': '',
+ 'targetdbmainschema4': '',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
- 'targetdbdatabase1': None,
- 'targetdbmainschema1': None,
- 'targetdblogschema1': None,
- 'target_table_name1': None,
- 'incremental_end_datetime': None,
+ 'targetdbdatabase1': '',
+ 'targetdbmainschema1': '',
+ 'targetdblogschema1': '',
+ 'target_table_name1': '',
+ 'incremental_end_datetime': '',
  'config_file_path': '"/home/nivanewbi/context_fact_policy_premium_esr_travel.csv"',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
@@ -450,7 +450,7 @@ SELECT
   SUM(`AMOUNT`)
 FROM `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.XXNB_AR_PRMIM_INUBE_DATA
 WHERE
-  SUBSTRING(`BFFTXN_ACCT_CODE`, 1, 4) IN ('2204', '6101', '9019')
+  SUBSTRING(`BFFTXN_ACCT_CODE`, 1, 4) IN (2204, 6101, 9019)
 GROUP BY
   `POLICY_FLAG`,
   max_effective_date,
@@ -461,7 +461,8 @@ GROUP BY
 """), ['POLICY_FLAG', 'max_effective_date', 'transaction_date', 'policy_issuance_date', 'CONTRACT_EFF_DATE', 'TRANSACTION_TYPE', 'AMOUNT'])
     df_row2 = talend_schema(df_row2, [('POLICY_FLAG', 'String'), ('max_effective_date', 'Date'), ('transaction_date', 'Date'), ('policy_issuance_date', 'Date'), ('CONTRACT_EFF_DATE', 'Date'), ('TRANSACTION_TYPE', 'String'), ('AMOUNT', 'BigDecimal')])
     # --- tMap tMap_3
-    _m = df_row2.alias('row2')
+    _m = df_row2.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row2')
+    _m = sequence_when(_m, "__seq_out1_policy_premium_id", 's1', 1, 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_out1 = _m.select(
     F.lit('B2C').alias('business_model'),
     F.col("row2.POLICY_FLAG").alias('si_type'),
@@ -489,7 +490,7 @@ GROUP BY
     getCurrentDate().alias('creation_date_and_time'),
     getCurrentDate().alias('last_updated_date_and_time'),
     F.lit('TRAVEL').alias('sourcing_segment_name'),
-    sequence_col('s1', 1, 1).alias('policy_premium_id')
+    F.col("__seq_out1_policy_premium_id").alias('policy_premium_id')
 )
     # --- tPostgresqlOutput tDBOutput_1
     _t = f"nivabupa_{env}_dwh_sales_catalog.nivabupa_dwh_sales_raw.{context.target_table_name}"

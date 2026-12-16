@@ -47,7 +47,7 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'lookup_table2': 'String',
  'hist_table_name': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
@@ -55,28 +55,28 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'load_from_date': '1/1/1900 0:00',
  'source_system': 'MAXIMUS',
  'source_system2': 'PHOENIX',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
  'sourcedbmainschema2': 'PHOENIX',
- 'dbclass': None,
- 'startdateload': None,
+ 'dbclass': '',
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'policy_member_master',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
  'toemail': None,
  'max_rejection_id': None,
- 'last_load_date': None,
- 'last_load_date2': None,
+ 'last_load_date': '',
+ 'last_load_date2': '',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
  'config_file_path': '"/home/nivanewbi/context_policy_member_master_preprod.csv"',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'environment': 'Preprod',
  'lookup_table2': 'policy_member_master_phoenix_lookup',
  'hist_table_name': 'policy_member_master_hist'}  # non-secret values from the Talend context file
@@ -413,7 +413,7 @@ FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.MR_CONTRACT /* where 
 """), ['APP_NO', 'RENEW_YEAR_NO', 'CONT_NO', 'CONT_YYMM'])
     df_row3 = talend_schema(df_row3, [('APP_NO', 'String'), ('RENEW_YEAR_NO', 'String'), ('CONT_NO', 'String'), ('CONT_YYMM', 'String')])
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _lk = df_row2.alias('row2')
     _lk = dedupe_lookup(_lk, ['CONT_NO', 'MBR_NO'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row1.cont_no")).eqNullSafe(F.col("row2.CONT_NO")) & (F.col("row1.member_no")).eqNullSafe(F.col("row2.MBR_NO")), 'left')
@@ -428,7 +428,7 @@ FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.MR_CONTRACT /* where 
     _m = _m.join(_lk, (F.col("row1.member_no")).eqNullSafe(F.col("row23.member_no")) & (F.col("row1.policy_no")).eqNullSafe(F.col("row23.policy_number")), 'left')
     _m = _m.withColumn("__var_contract_no_flg", F.when(ISNULL(F.col("row1.cont_no")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_age_flg", F.when(ISNULL(F.col("row1.mbr_risk_startdate")), F.lit(True)).otherwise(F.when(ISNULL(F.col("row2.DOB")), F.lit(True)).otherwise(F.when(((diffDateFloor(F.col("row1.mbr_risk_startdate"), F.col("row2.DOB"), 'yyyy') > F.lit(999)) | (diffDateFloor(F.col("row1.mbr_risk_startdate"), F.col("row2.DOB"), 'yyyy') < F.lit((-999)))), F.lit(False)).otherwise(F.lit(True)))))
-    _m = _m.withColumn("__var_dob_date_flg", isDate(F.col("row2.DOB").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_dob_date_flg", isDate(F.coalesce(F.date_format(F.col("row2.DOB"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_age_msg", F.when((F.col("__var_age_flg") == F.lit(False)), F.lit('DOB')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_contract_no_msg", F.when((F.col("__var_contract_no_flg") == F.lit(False)), F.lit('contract_no')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_dob_date_msg", F.when((F.col("__var_dob_date_flg") == F.lit(False)), F.lit('DOB')).otherwise(F.lit('')))
@@ -436,7 +436,7 @@ FROM `nivabupa_{env}_phoenix_catalog`.nivabupa_phoenix_raw.MR_CONTRACT /* where 
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(F.when((F.col("__var_dob_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_dob_date_msg"), F.lit(' invalid format')), F.lit(' ; '))), F.when((F.col("__var_contract_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_contract_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_age_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_age_msg"), F.lit(' invalid format')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & F.col("__var_rejection_reason").contains(F.lit('invalid format'))), F.lit(True)).otherwise(F.when(((~F.col("__var_rejection_reason").contains(F.lit('is null'))) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(F.when((F.col("__var_contract_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_contract_no_msg"))), F.when((F.col("__var_age_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_age_msg")))), F.when((F.col("__var_dob_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_dob_date_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     _m = _m.withColumn("__var_var1", F.when(ISNULL(F.col("row1.transaction_status")), F.lit('F')).otherwise(F.col("row1.transaction_status")))
     df_out1 = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.col("row1.membership_id").alias('membership_id'),
@@ -858,7 +858,7 @@ INNER JOIN (
     _m = _m.join(_lk, (F.col("row5.member_no")).eqNullSafe(F.col("row24.member_no")) & (F.col("row5.policy_no")).eqNullSafe(F.col("row24.policy_number")), 'left')
     _m = _m.withColumn("__var_contract_no_flg", F.when(ISNULL(F.col("row5.cont_no")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_age_flg", F.when(ISNULL(F.col("row5.mbr_risk_startdate")), F.lit(True)).otherwise(F.when(ISNULL(F.col("row6.DOB")), F.lit(True)).otherwise(F.when(((diffDateFloor(F.col("row5.mbr_risk_startdate"), F.col("row6.DOB"), 'yyyy') > F.lit(999)) | (diffDateFloor(F.col("row5.mbr_risk_startdate"), F.col("row6.DOB"), 'yyyy') < F.lit((-999)))), F.lit(False)).otherwise(F.lit(True)))))
-    _m = _m.withColumn("__var_dob_date_flg", isDate(F.col("row6.DOB").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_dob_date_flg", isDate(F.coalesce(F.date_format(F.col("row6.DOB"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_age_msg", F.when((F.col("__var_age_flg") == F.lit(False)), F.lit('DOB')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_contract_no_msg", F.when((F.col("__var_contract_no_flg") == F.lit(False)), F.lit('contract_no')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_dob_date_msg", F.when((F.col("__var_dob_date_flg") == F.lit(False)), F.lit('DOB')).otherwise(F.lit('')))
@@ -1140,32 +1140,127 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2
-    # @@STUB:Scd66e2e96d@@ sql: expected one statement, got 3
-    raise NotImplementedError("Scd66e2e96d: tPostgresqlRow tDBRow_2, see todo.json")
+    # 3 statements, run in order
+    run_sql(f"""
+DROP TABLE IF EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.status_map
+""")
+    run_sql(f"""
+CREATE TABLE `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.status_map
+USING DELTA AS
+(
+  SELECT
+    policy_no,
+    member_no,
+    CASE
+      WHEN BOOL_OR(COALESCE(transaction_status, 'F') = 'F')
+      THEN 'F'
+      ELSE MAX(transaction_status)
+    END AS resolved_status
+  FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_member_premium
+  WHERE
+    source_application = 'Phoenix'
+  GROUP BY
+    policy_no,
+    member_no
+)
+""")
+    # CREATE INDEX idx_policy_no_member_no ...: Postgres performance only, nothing to do on Delta
     sj_tJava_5()  # COMPONENT_OK tDBRow_2 -> tJava_5
 
 def sj_tDBRow_4():
     """Talend subjob starting at tDBRow_4."""
     globalMap["__current_component"] = 'tDBRow_4'
     # --- tPostgresqlRow tDBRow_4
-    # @@STUB:Se0b56eb3a8@@ sql: expected one statement, got 7
-    raise NotImplementedError("Se0b56eb3a8: tPostgresqlRow tDBRow_4, see todo.json")
+    # 7 statements, run in order
+    run_sql(f"""
+DROP TABLE IF EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.all_column_rwn
+""")
+    run_sql(f"""
+CREATE TABLE `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.all_column_rwn
+USING DELTA AS
+SELECT
+  p.membership_id,
+  p.transaction_id,
+  p.member_no,
+  p.mbr_risk_startdate,
+  p.mbr_risk_enddate,
+  p.policy_no,
+  p.cont_no,
+  p.cont_yymm,
+  p.create_date_src,
+  p.upd_date_src,
+  p.replicationdatetime,
+  p.last_upd_date,
+  CASE
+    WHEN LENGTH(p.member_no) < 10
+    THEN p.cont_no || CAST(SUBSTRING(LPAD(p.member_no, 10, '0'), 1, 7) AS STRING)
+    ELSE p.cont_no || CAST(SUBSTRING(p.member_no, 1, 7) AS STRING)
+  END AS family_id,
+  SUM(p.policy_gwp) OVER (PARTITION BY p.policy_no, p.member_no) AS net_premium,
+  p.transaction_status,
+  s.resolved_status AS transaction_status_upd,
+  ROW_NUMBER() OVER (
+    PARTITION BY p.policy_no, p.member_no
+    ORDER BY p.create_date_src DESC NULLS FIRST, p.upd_date_src DESC NULLS FIRST, p.last_upd_date DESC NULLS FIRST
+  ) AS rwn
+FROM `nivabupa_{env}_sales_catalog`.nivabupa_sales_curated.policy_member_premium AS p
+JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.status_map AS s
+  ON p.policy_no = s.policy_no
+  AND p.member_no = s.member_no
+  AND p.source_application = 'Phoenix'
+  AND COALESCE(p.deletion_status, 'no') <> 'Y'
+""")
+    # CREATE INDEX IF ...: Postgres performance only, nothing to do on Delta
+    # CREATE INDEX IF ...: Postgres performance only, nothing to do on Delta
+    # CREATE INDEX idx_acr_upd_date_src ...: Postgres performance only, nothing to do on Delta
+    # CREATE INDEX idx_acr_replication_dt ...: Postgres performance only, nothing to do on Delta
+    # CREATE INDEX idx_acr_last_upd_date ...: Postgres performance only, nothing to do on Delta
     sj_tJava_13()  # COMPONENT_OK tDBRow_4 -> tJava_13
 
 def sj_tDBRow_5():
     """Talend subjob starting at tDBRow_5."""
     globalMap["__current_component"] = 'tDBRow_5'
     # --- tPostgresqlRow tDBRow_5
-    # @@STUB:S37566192b5@@ sql: expected one statement, got 2
-    raise NotImplementedError("S37566192b5: tPostgresqlRow tDBRow_5, see todo.json")
+    # 2 statements, run in order
+    run_sql(f"""
+DROP TABLE IF EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.final_policy_member_master_ph
+""")
+    # schema log_db resolved at translation time from context.targetdblogschema
+    run_sql(f"""
+CREATE TABLE `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.final_policy_member_master_ph
+USING DELTA AS
+SELECT
+  *
+FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.all_column_rwn
+WHERE
+  rwn = 1
+  AND (
+    `upd_date_src` BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+    OR `replicationdatetime` BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+    OR `last_upd_date` BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+    OR CONCAT(COALESCE(cont_no, ''), COALESCE(member_no, '')) IN (
+      SELECT
+        key1
+      FROM `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.lookup_table2}`
+    )
+  )
+""")
     sj_tDBRow_8()  # COMPONENT_OK tDBRow_5 -> tDBRow_8
 
 def sj_tDBRow_6():
     """Talend subjob starting at tDBRow_6."""
     globalMap["__current_component"] = 'tDBRow_6'
     # --- tPostgresqlRow tDBRow_6
-    # @@STUB:S8787f11427@@ sql: expected one statement, got 3
-    raise NotImplementedError("S8787f11427: tPostgresqlRow tDBRow_6, see todo.json")
+    # 3 statements, run in order
+    run_sql(f"""
+DROP TABLE IF EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.status_map
+""")
+    run_sql(f"""
+DROP TABLE IF EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.all_column_rwn
+""")
+    run_sql(f"""
+DROP TABLE IF EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.final_policy_member_master_ph
+""")
 
 def sj_tJava_5():
     """Talend subjob starting at tJava_5."""

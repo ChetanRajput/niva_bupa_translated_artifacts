@@ -62,45 +62,45 @@ CONTEXT_DEFAULTS = {'targetdbdatabase': 'postgres',
  'targetdbserver': '172.23.119.186',
  'targetdbmainschema': 'cur_mdm_master',
  'targetdblogschema': 'log_db',
- 'enddateload': None,
- 'dbservicename': None,
+ 'enddateload': '',
+ 'dbservicename': '',
  'starttime': None,
  'incrementalload': None,
  'fromemail': None,
- 'saltkey': None,
+ 'saltkey': '',
  'fullload': None,
  'dayscount': None,
- 'dbschema': None,
- 'startdateload': None,
- 'dbdatabase': None,
+ 'dbschema': '',
+ 'startdateload': '',
+ 'dbdatabase': '',
  'sourcedbserver': '172.23.119.185',
  'toemail': None,
  'target_table_name': 'employee_hierarchy',
  'load_from_date': '1/1/1900 0:00',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
- 'last_load_date': None,
+ 'last_load_date': '',
  'context_file_path': '"/home/nivanewbi/context_employee_hierarchy.csv"',
  'source_system': 'godseye',
  'sourcedbmainschema': 'godseye',
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'hist_table_name': 'employee_hierarchy_hist',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
- 'property_filename': None,
+ 'property_filename': '',
  'run_flag': None,
  'pre_table_count': None,
- 'target_table': None,
+ 'target_table': '',
  'curr_bus_dt': None,
- 'temp_curr_dt': None,
+ 'temp_curr_dt': '',
  'prev_bus_dt': None,
  'next_bus_dt': None,
  'job_id': None,
- 'job_run_id': None,
+ 'job_run_id': '',
  'post_table_count': None,
  'update_count': None,
  'insert_count': None}  # non-secret values from the Talend context file
@@ -192,7 +192,7 @@ LEFT JOIN `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employ
     df_emphierarchy = talend_schema(df_emphierarchy, [('employee_code', 'String'), ('l1', 'String'), ('l2', 'String'), ('l3', 'String'), ('l4', 'String'), ('l5', 'String')])
     df_emphierarchy = java_trim(df_emphierarchy, ['employee_code', 'l1', 'l2', 'l3', 'l4', 'l5'])  # Talend trims these on read
     # --- tMap tMap_2 (segregating_input)
-    _m = df_employee_m.alias('employee_m')
+    _m = df_employee_m.withColumn("__flow_order", F.monotonically_increasing_id()).alias('employee_m')
     _lk = df_branch_ra.alias('branch_ra')
     _lk = dedupe_lookup(_lk, ['RM_Code'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("employee_m.employee_code")).eqNullSafe(F.col("branch_ra.RM_Code")), 'left')
@@ -210,7 +210,7 @@ LEFT JOIN `nivabupa_{env}_mdm_master_catalog`.nivabupa_mdm_master_curated.employ
     _m = _m.withColumn("__var_identifier", F.when((F.col("__var_code_flg") == F.lit(True)), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.col("__var_code_msg"), F.lit(' is null')))
     _m = _m.withColumn("__var_source_field", F.col("__var_code_msg"))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out1 = _m.filter(F.col("__var_identifier")).select(
     F.col("employee_m.employee_code").alias('employee_code'),
     F.col("employee_m.emp_h_level").alias('emp_h_level'),
@@ -614,7 +614,7 @@ FROM `nivabupa_{env}_godseye_catalog`.nivabupa_godseye_raw.lg_ra /* limit 100 */
     df_row8 = talend_schema(df_row8, [('Emp_Code', 'String'), ('CH_Code', 'String'), ('CRM_Code', 'String'), ('RSM_Code', 'String'), ('ZH_Code', 'String'), ('NH_Code', 'String')])
     df_row8 = java_trim(df_row8, ['Emp_Code', 'CH_Code', 'CRM_Code', 'RSM_Code', 'ZH_Code', 'NH_Code'])  # Talend trims these on read
     # --- tMap tMap_1 (segregating_input)
-    _m = df_row2.alias('row2')
+    _m = df_row2.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row2')
     _lk = df_row6.alias('row6')
     _lk = dedupe_lookup(_lk, ['RM_Code'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row2.employee_code")).eqNullSafe(F.col("row6.RM_Code")), 'left')
@@ -632,7 +632,7 @@ FROM `nivabupa_{env}_godseye_catalog`.nivabupa_godseye_raw.lg_ra /* limit 100 */
     _m = _m.withColumn("__var_identifier", F.when((F.col("__var_code_flg") == F.lit(True)), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.col("__var_code_msg"), F.lit(' is null')))
     _m = _m.withColumn("__var_source_field", F.col("__var_code_msg"))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out2 = _m.filter(F.col("__var_identifier")).select(
     F.col("row2.employee_code").alias('employee_code'),
     F.col("row2.emp_h_level").alias('emp_h_level'),
@@ -896,7 +896,11 @@ def sj_tDBInput_13():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row16 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -923,7 +927,11 @@ def sj_tDBInput_14():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row17 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

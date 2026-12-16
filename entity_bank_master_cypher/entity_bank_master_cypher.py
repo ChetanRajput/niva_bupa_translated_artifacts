@@ -48,22 +48,22 @@ CONTEXT_TYPES = {'context_file_path': 'String',
  'ods_data_load_status_table': 'String',
  'config_file_path': 'String',
  'environment': 'String'}
-CONTEXT_DEFAULTS = {'context_file_path': None,
+CONTEXT_DEFAULTS = {'context_file_path': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'load_from_date': '01-01-1900 00:00',
- 'source_system': None,
- 'source_table_name': None,
+ 'source_system': '',
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
- 'sourcedbmainschema': None,
+ 'sourcedbmainschema': '',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'entity_bank_master_login_cypher',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -71,13 +71,13 @@ CONTEXT_DEFAULTS = {'context_file_path': None,
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'sourcedbmainschema3': 'CYPHER',
- 'last_load_date2': None,
+ 'last_load_date2': '',
  'source_system3': 'CYPHER',
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'incremental_day_count': '1',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'rejected_records_table': 'rejected_records',
  'error_logs_table': 'error_logs',
  'control_table': 'control_prod',
@@ -395,7 +395,7 @@ WHERE
     df_row1 = talend_schema(df_row1, [('bank_account_number', 'String'), ('bankaccountholdername', 'String'), ('ifsc', 'String'), ('bank_name', 'String'), ('replicationdatetime', 'Date'), ('pivotal_appid', 'String'), ('loan_account_number', 'String'), ('lg_name', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('account_type', 'String'), ('application_number', 'String'), ('coinumber', 'String'), ('source_application', 'String')])
     globalMap["tDBInput_3_NB_LINE"] = df_row1.count()
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_application_number_flg", F.when(ISNULL(F.col("row1.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_coinumber_flg", F.when(ISNULL(F.col("row1.coinumber")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_number_msg", F.when((F.col("__var_application_number_flg") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -403,7 +403,7 @@ WHERE
     _m = _m.withColumn("__var_identifier", F.when(((F.col("__var_application_number_flg") == F.lit(True)) & (F.col("__var_coinumber_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_coinumber_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_coinumber_msg"), F.lit(' is null')))))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_application_number_msg"), F.lit(' ; '))), F.when((F.col("__var_coinumber_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_coinumber_msg"))))
-    _m = _m.withColumn("__var_rejection_id", _stub("E794f664806"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out1 = _m.filter(F.col("__var_identifier")).select(
     F.lit('NA').alias('membership_id'),
     F.col("row1.bank_account_number").alias('bank_account_number'),
@@ -608,7 +608,7 @@ WHERE
     df_row3 = talend_schema(df_row3, [('bank_account_number', 'String'), ('bankaccountholdername', 'String'), ('ifsc', 'String'), ('bank_name', 'String'), ('replicationdatetime', 'Date'), ('pivotal_appid', 'String'), ('loan_account_number', 'String'), ('lg_name', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('account_type', 'String'), ('application_number', 'String'), ('coinumber', 'String'), ('source_application', 'String')])
     globalMap["tDBInput_5_NB_LINE"] = df_row3.count()
     # --- tMap tMap_3
-    _m = df_row3.alias('row3')
+    _m = df_row3.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row3')
     _m = _m.withColumn("__var_application_number_flg", F.when(ISNULL(F.col("row3.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_coinumber_flg", F.when(ISNULL(F.col("row3.coinumber")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_number_msg", F.when((F.col("__var_application_number_flg") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -616,7 +616,7 @@ WHERE
     _m = _m.withColumn("__var_identifier", F.when(((F.col("__var_application_number_flg") == F.lit(True)) & (F.col("__var_coinumber_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_coinumber_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_coinumber_msg"), F.lit(' is null')))))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_application_number_msg"), F.lit(' ; '))), F.when((F.col("__var_coinumber_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_coinumber_msg"))))
-    _m = _m.withColumn("__var_rejection_id", _stub("E794f664806"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfout1 = _m.filter(F.col("__var_identifier")).select(
     F.lit('NA').alias('membership_id'),
     F.col("row3.bank_account_number").alias('bank_account_number'),
@@ -781,7 +781,11 @@ def sj_tDBInput_6():
     # --- tPostgresqlInput tDBInput_6 (log_db)
     df_row15 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -814,7 +818,11 @@ def sj_tDBInput_7():
     # --- tPostgresqlInput tDBInput_7 (log_db)
     df_row14 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

@@ -555,7 +555,7 @@ def sj_tSetGlobalVar_2():
     globalMap["__current_component"] = 'tSetGlobalVar_2'
     # --- tSetGlobalVar tSetGlobalVar_2
     globalMap['recordCount'] = 0
-    globalMap['record_count_updated'] = _stub("Ed5f060ab17")
+    globalMap['record_count_updated'] = ((globalMap.get('tDBOutput_5_NB_LINE_UPDATED') if (globalMap.get('tDBOutput_5_NB_LINE_UPDATED') is not None) else 0) + (globalMap.get('tDBOutput_3_NB_LINE_UPDATED') if (globalMap.get('tDBOutput_3_NB_LINE_UPDATED') is not None) else 0))
 
 
 # COMMAND ----------

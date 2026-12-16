@@ -95,13 +95,13 @@ def sj_tRunJob_3():
     """Talend subjob starting at tRunJob_3."""
     globalMap["__current_component"] = 'tRunJob_3'
     # --- tRunJob tRunJob_3
-    run_child_job('./policy_premium_emi', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./policy_premium_emi', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tRunJob_4():
     """Talend subjob starting at tRunJob_4."""
     globalMap["__current_component"] = 'tRunJob_4'
     # --- tRunJob tRunJob_4
-    run_child_job('./policy_premium_flexi', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./policy_premium_flexi', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tJava_3():
     """Talend subjob starting at tJava_3."""

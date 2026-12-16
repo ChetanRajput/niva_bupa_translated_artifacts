@@ -53,10 +53,10 @@ CONTEXT_TYPES = {'target_table_name': 'String',
 CONTEXT_DEFAULTS = {'target_table_name': 'iib_15b',
  'targetdbserver': '172.23.119.186',
  'targetdbmainschema': 'cur_aml',
- 'source_table_name': None,
+ 'source_table_name': '',
  'starttime': None,
  'sourcedbdatabase': 'postgres',
- 'table_name': None,
+ 'table_name': '',
  'incrementalload': None,
  'fromemail': None,
  'fullload': None,
@@ -65,15 +65,15 @@ CONTEXT_DEFAULTS = {'target_table_name': 'iib_15b',
  'sourcedbserver': '172.23.119.185',
  'sourcedbmainschema': 'MAXIMUS',
  'sourcedbmainschema2': 'PHOENIX',
- 'startdateload': None,
+ 'startdateload': '',
  'targetdbdatabase': 'postgres',
  'toemail': None,
  'load_from_date': '01-01-1900 00:00',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
- 'incremental_end_datetime': None,
- 'last_load_date': None,
+ 'incremental_end_datetime': '',
+ 'last_load_date': '',
  'config_file_path': '"/home/nivanewbi/context_iib_15b.csv"',
  'source_input_table': 'iib_input_data',
  'sourcedbmainschema3': 'File_Staging',
@@ -81,7 +81,7 @@ CONTEXT_DEFAULTS = {'target_table_name': 'iib_15b',
  'sourcedbmainschema4': 'cur_sales',
  'delta_table_name': 'iib_input_data_delta3_table',
  'file_path': '/Data/IIB/',
- 'file_name2': None,
+ 'file_name2': '',
  'archival_path': '/Data/archive_IIB/',
  'delta_table_phoenix_name1': 'bt_plan_benefit_delta_phoenix_table',
  'delta_table_phoenix_name2': 'bt_plan_limit_delta_phoenix_table',
@@ -428,8 +428,33 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2
-    # @@STUB:Sebd93b0b01@@ sql: expected one statement, got 3
-    raise NotImplementedError("Sebd93b0b01: tPostgresqlRow tDBRow_2, see todo.json")
+    # 3 statements, run in order
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.iib_input_data_hist (
+  document_no,
+  amount,
+  document_type,
+  policy_proposal
+)
+SELECT
+  document_no,
+  amount,
+  document_type,
+  policy_proposal
+FROM `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.iib_input_data
+""")
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.`{context.delta_table_name}`
+""")
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.iib_input_data
+""")
     sj_tFileList_1()  # COMPONENT_OK tDBRow_2 -> tFileList_1
 
 def sj_tFileList_1():
@@ -444,8 +469,26 @@ def sj_tDBRow_3():
     """Talend subjob starting at tDBRow_3."""
     globalMap["__current_component"] = 'tDBRow_3'
     # --- tPostgresqlRow tDBRow_3
-    # @@STUB:Sfcf9dd6c8f@@ sql: expected one statement, got 3
-    raise NotImplementedError("Sfcf9dd6c8f: tPostgresqlRow tDBRow_3, see todo.json")
+    # 3 statements, run in order
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.iib_input_data
+""")
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    run_sql(f"""
+INSERT INTO `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.iib_input_data
+SELECT
+  *
+FROM `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.`{context.delta_table_name}`
+""")
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.iib_input_data
+WHERE
+  TRIM(document_no) = ''
+""")
     sj_tDBInput_5()  # SUBJOB_OK tDBRow_3 -> tDBInput_5
 
 def sj_tFileArchive_1():
@@ -485,8 +528,15 @@ def sj_tDBRow_4():
     """Talend subjob starting at tDBRow_4."""
     globalMap["__current_component"] = 'tDBRow_4'
     # --- tPostgresqlRow tDBRow_4
-    # @@STUB:S72185357c6@@ sql: expected one statement, got 2
-    raise NotImplementedError("S72185357c6: tPostgresqlRow tDBRow_4, see todo.json")
+    # 2 statements, run in order
+    # schema File_Staging resolved at translation time from context.sourcedbmainschema3
+    # TRUNCATE -> DELETE FROM (same effect on Delta)
+    run_sql(f"""
+DELETE FROM `nivabupa_{env}_staging_catalog`.nivabupa_file_staging_staged.`{context.delta_table_name}`
+""")
+    run_sql(f"""
+/* SET max_parallel_workers = 24; */ /* SET max_parallel_workers_per_gather = 8; */ /* SET work_mem = '2GB'; */ /* truncate table \"{context.targetdblogschema}\".bt_plan_benefit_delta_phoenix_table; */ /* truncate table \"{context.targetdblogschema}\".bt_plan_limit_delta_phoenix_table; */ /* truncate table \"{context.targetdblogschema}\".bt_plan_delta_phoenix_table; */ /* truncate table \"{context.targetdblogschema}\".policy_master_delta_plan_id_phoenix; */ /* truncate table \"{context.targetdblogschema}\".policy_member_premium_master_doc_no_delta_table; */
+""")
 
 def sj_tDie_2():
     """Talend subjob starting at tDie_2."""

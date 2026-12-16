@@ -825,7 +825,8 @@ WHERE
     _lk = df_row11.alias('row11')
     _lk = dedupe_lookup(_lk, ['policy_number', 'member_no', 'benefit_name'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("copyOfout1_0.policy_number")).eqNullSafe(F.col("row11.policy_number")) & (F.col("copyOfout1_0.member_no")).eqNullSafe(F.col("row11.member_no")) & (F.col("copyOfout1_0.benefit_name")).eqNullSafe(F.col("row11.benefit_name")), 'left')
-    df_out2 = _m.select(
+    # out2 catches inner-join rejects; no lookup is an inner join, so Talend never fills it
+    df_out2 = _m.limit(0).select(
     F.col("copyOfout1_0.policy_number").alias('policy_number'),
     F.col("copyOfout1_0.member_no").alias('member_no'),
     F.col("copyOfout1_0.benefit_name").alias('benefit_name'),

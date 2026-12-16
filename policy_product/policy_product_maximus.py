@@ -650,7 +650,7 @@ FROM `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.MR_CUSTOMER_TBL
 """), ['cont_no', 'ACH_SI_STATUS'])
     df_row11 = talend_schema(df_row11, [('cont_no', 'BigDecimal'), ('ACH_SI_STATUS', 'String')])
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _lk = df_row2.alias('row2')
     _lk = dedupe_lookup(_lk, ['plan_id'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row1.plan_id")).eqNullSafe(F.col("row2.plan_id")), 'left')
@@ -669,7 +669,7 @@ FROM `nivabupa_{env}_maximus_catalog`.nivabupa_maximus_raw.MR_CUSTOMER_TBL
     _m = _m.withColumn("__var_rejection_reason", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.lit(' ; '), F.col("__var_policy_number_mess")), F.lit(' is null'))))
     _m = _m.withColumn("__var_flg", F.when(F.col("__var_rejection_reason").contains(F.lit('is null')), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_policy_number_mess")))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_main_flow = _m.filter(F.col("__var_identifier")).select(
     F.col("row1.policy_number").alias('policy_number'),
     F.col("row1.application_id").alias('application_id'),
@@ -788,7 +788,11 @@ def sj_tDBInput_8():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row17 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -1010,7 +1014,7 @@ JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.policy_product_increm
     df_row13 = talend_schema(df_row13, [('policy_number', 'String'), ('application_id', 'String'), ('updated_date_policy_master', 'Date'), ('plan_id', 'String'), ('cont_no', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('policy_key', 'String')])
     globalMap["tDBInput_9_NB_LINE"] = df_row13.count()
     # --- tMap tMap_5
-    _m = df_row13.alias('row13')
+    _m = df_row13.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row13')
     _lk = df_row14.alias('row14')
     _lk = dedupe_lookup(_lk, ['plan_id'], keep='last')  # tMap UNIQUE_MATCH
     _m = _m.join(_lk, (F.col("row13.plan_id")).eqNullSafe(F.col("row14.plan_id")), 'left')
@@ -1029,7 +1033,7 @@ JOIN `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.policy_product_increm
     _m = _m.withColumn("__var_rejection_reason", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.lit(' ; '), F.col("__var_policy_number_mess")), F.lit(' is null'))))
     _m = _m.withColumn("__var_flg", F.when(F.col("__var_rejection_reason").contains(F.lit('is null')), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", F.when((F.col("__var_policy_number_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_policy_number_mess")))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_update_incremental = _m.filter(F.col("__var_identifier")).select(
     F.col("row13.policy_number").alias('policy_number'),
     F.col("row13.application_id").alias('application_id'),
@@ -1123,7 +1127,11 @@ def sj_tDBInput_11():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row15 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

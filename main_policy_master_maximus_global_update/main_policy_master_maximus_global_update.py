@@ -54,43 +54,43 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'control_table': 'String',
  'error_logs_table': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '1900-01-01 00:00:00',
- 'source_system': None,
- 'source_table_name': None,
- 'table_name': None,
+ 'source_system': '',
+ 'source_table_name': '',
+ 'table_name': '',
  'target_table_name': 'policy_master',
  'config_file_path': '"/home/nivanewbi/context_policy_master_update_maximus_global.csv"',
- 'last_load_date': None,
- 'saltkey': None,
+ 'last_load_date': '',
+ 'saltkey': '',
  'endtime': None,
- 'source_system2': None,
+ 'source_system2': '',
  'sourcedbmainschema2': 'cur_sales',
  'proceed_flag': None,
- 'last_load_date_control_lookup': None,
- 'last_load_date_control_main': None,
- 'where': None,
+ 'last_load_date_control_lookup': '',
+ 'last_load_date_control_main': '',
+ 'where': '',
  'lookup_table_data_change': None,
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'max_rejection_id': None,
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'cur_sales',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
- 'targetdbmainschema2': None,
- 'targetdbmainschema3': None,
- 'targetdbmainschema4': None,
+ 'targetdbmainschema2': '',
+ 'targetdbmainschema3': '',
+ 'targetdbmainschema4': '',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
- 'targetdbdatabase1': None,
- 'targetdbmainschema1': None,
- 'targetdblogschema1': None,
- 'incremental_end_datetime': None,
+ 'targetdbdatabase1': '',
+ 'targetdbmainschema1': '',
+ 'targetdblogschema1': '',
+ 'incremental_end_datetime': '',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs'}  # non-secret values from the Talend context file
@@ -405,12 +405,7 @@ def sj_tWriteJSONField_2():
     # tWriteJSONField tWriteJSONField_2 is deactivated in Talend
     pass
 
-def sj_tDBOutput_9():
-    """Talend subjob starting at tDBOutput_9."""
-    globalMap["__current_component"] = 'tDBOutput_9'
-    # --- tPostgresqlOutput tDBOutput_9
-    # @@STUB:N69c6334287@@ component: output without input flow
-    raise NotImplementedError("N69c6334287: tPostgresqlOutput tDBOutput_9, see todo.json")
+# subjob tDBOutput_9 never runs: nothing triggers it and Talend cannot start a flow at a tPostgresqlOutput
 
 def sj_tDBInput_4():
     """Talend subjob starting at tDBInput_4."""
@@ -473,7 +468,7 @@ WHERE
 
 def main():
     _failed = []
-    for _sj in (sj_tPrejob_1, sj_tDBOutput_9, ):
+    for _sj in (sj_tPrejob_1, ):
         try:
             _sj()
         except Exception as _exc:

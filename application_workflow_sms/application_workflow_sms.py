@@ -45,35 +45,35 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'error_logs_table': 'String',
  'config_file_path': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '2025-04-01 00:00:00',
  'source_system': 'WDMS',
- 'source_system2': None,
- 'source_table_name': None,
+ 'source_system2': '',
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'WDMS',
  'sourcedbmainschema2': 'File_Staging',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
- 'target_table_name': None,
+ 'table_name': '',
+ 'target_table_name': '',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_operations',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'rejected_records_table': 'rejected_records',
  'control_table': 'control_prod',
- 'last_load_date': None,
+ 'last_load_date': '',
  'error_logs_table': 'error_logs',
  'config_file_path': '"/home/nivanewbi/context_workflow.txt"'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
@@ -97,7 +97,7 @@ def sj_tRunJob_2():
     globalMap["__current_component"] = 'tRunJob_2'
     try:
         # --- tRunJob tRunJob_2
-        run_child_job('./workflow_sms', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./workflow_sms', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_2()  # COMPONENT_ERROR tRunJob_2 -> tDie_2
@@ -115,7 +115,7 @@ def sj_tRunJob_3():
     globalMap["__current_component"] = 'tRunJob_3'
     try:
         # --- tRunJob tRunJob_3
-        run_child_job('./workflow_sms_2nd_ingestion', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+        run_child_job('./workflow_sms_2nd_ingestion', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
     except Exception as _exc:
         globalMap["__last_error"] = _exc
         sj_tDie_3()  # COMPONENT_ERROR tRunJob_3 -> tDie_3
@@ -127,8 +127,14 @@ def sj_tParallelize_1():
     # --- tParallelize tParallelize_1
     # tParallelize tParallelize_1: nothing to do on Databricks (Delta, no connections)
     pass
-    sj_tJava_2()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_3()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
+    try:
+        sj_tJava_2()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_2', _branch_exc)
+    try:
+        sj_tJava_3()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_3', _branch_exc)
 
 def sj_tDie_2():
     """Talend subjob starting at tDie_2."""

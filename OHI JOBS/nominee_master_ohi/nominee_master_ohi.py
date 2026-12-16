@@ -475,7 +475,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
   GROUP BY
     `DERIVED_APPLICATION_ID`
 ), `POL_POLICIES_BV_LATEST` AS (
@@ -522,7 +522,7 @@ LEFT JOIN `POL_POLICIES_BV_LATEST` AS `L`
 LEFT JOIN `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICIES_DR_NOMINEEDETAILS_BV AS NM
   ON NM.`BASE_TABLE_ID` = `P`.`ID`
 WHERE
-  NOT CAST(`P`.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+  NOT CAST(`P`.`APPLICATION_ID` AS STRING) IN (99999999999999)
 """), ['application_id', 'application_number', 'application_logged_date', 'application_status', 'master_policynumber', 'upd_date', 'replicationdatetime', 'create_date', 'policy_number', 'etl_update_date', 'NOMINEE_NAME', 'NOMINEE_RELATIONSHIP', 'NOMINEE_DATE_OF_BIRTH', 'id'])
     df_PV = talend_schema(df_PV, [('application_id', 'String'), ('application_number', 'String'), ('application_logged_date', 'Date'), ('application_status', 'String'), ('master_policynumber', 'String'), ('upd_date', 'Date'), ('replicationdatetime', 'Date'), ('create_date', 'Date'), ('policy_number', 'String'), ('etl_update_date', 'Date'), ('NOMINEE_NAME', 'String'), ('NOMINEE_RELATIONSHIP', 'String'), ('NOMINEE_DATE_OF_BIRTH', 'Date'), ('id', 'BigDecimal')])
     # --- tMap tMap_1
@@ -947,7 +947,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
     AND `STATUS` = 'APPROVED'
   GROUP BY
     `DERIVED_APPLICATION_ID`
@@ -990,7 +990,7 @@ LEFT JOIN `POL_POLICIES_BV_LATEST` AS `L`
 LEFT JOIN `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICIES_DR_NOMINEEDETAILS_BV AS NM
   ON NM.`BASE_TABLE_ID` = `P`.`ID`
 WHERE
-  NOT CAST(`P`.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+  NOT CAST(`P`.`APPLICATION_ID` AS STRING) IN (99999999999999)
 """), ['application_id', 'application_number', 'application_logged_date', 'application_status', 'master_policynumber', 'upd_date', 'replicationdatetime', 'create_date', 'policy_number', 'etl_update_date', 'NOMINEE_NAME', 'NOMINEE_RELATIONSHIP', 'NOMINEE_DATE_OF_BIRTH', 'id'])
     df_row1 = talend_schema(df_row1, [('application_id', 'String'), ('application_number', 'String'), ('application_logged_date', 'Date'), ('application_status', 'String'), ('master_policynumber', 'String'), ('upd_date', 'Date'), ('replicationdatetime', 'Date'), ('create_date', 'Date'), ('policy_number', 'String'), ('etl_update_date', 'Date'), ('NOMINEE_NAME', 'String'), ('NOMINEE_RELATIONSHIP', 'String'), ('NOMINEE_DATE_OF_BIRTH', 'Date'), ('id', 'BigDecimal')])
     # --- tPostgresqlInput tDBInput_5 (MAIN_BANCADET)

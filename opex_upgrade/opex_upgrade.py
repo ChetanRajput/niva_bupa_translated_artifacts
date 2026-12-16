@@ -51,37 +51,37 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'starttime': None,
  'incrementalload': None,
  'fullload': None,
- 'enddateload': None,
- 'startdateload': None,
+ 'enddateload': '',
+ 'startdateload': '',
  'fromemail': None,
  'toemail': None,
  'targetdbserver': '172.23.119.186',
  'targetdbdatabase': 'postgres',
  'targetdbmainschema': 'cur_finance',
  'targetdblogschema': 'log_db',
- 'saltkey': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'incremental_end_datetime': None,
+ 'saltkey': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'incremental_end_datetime': '',
  'error_logs_table': 'error_logs',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
- 'environment': None,
+ 'environment': '',
  'control_table': 'control_prod',
  'load_from_date': '2025-04-01 00:00:00',
- 'target_table_name': None,
- 'source_table_name': None,
+ 'target_table_name': '',
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
- 'table_name': None,
- 'source_system2': None,
+ 'table_name': '',
+ 'source_system2': '',
  'source_system': 'BEACON',
  'sourcedbserver': '172.23.119.185',
  'sourcedbmainschema': 'beacon',
- 'sourcedbmainschema2': None,
+ 'sourcedbmainschema2': '',
  'endtime': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'config_file_path': '"/home/nivanewbi/opex_upgrade.csv"   ',
- 'new2': None}  # non-secret values from the Talend context file
+ 'new2': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -334,8 +334,34 @@ def sj_tDBRow_1():
     """Talend subjob starting at tDBRow_1."""
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1 (temp_table)
-    # @@STUB:S101d726b00@@ sql: expected one statement, got 5
-    raise NotImplementedError("S101d726b00: tPostgresqlRow tDBRow_1, see todo.json")
+    # 5 statements, run in order
+    run_sql(f"""
+DROP TABLE `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.staging_gl_lines
+""")
+    run_sql(f"""
+CREATE TABLE `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.staging_gl_lines
+USING DELTA AS
+SELECT
+  a.`JE_HEADER_ID`,
+  a.`SUBLEDGER_DOC_SEQUENCE_VALUE`,
+  a.`CODE_COMBINATION_ID`,
+  a.`JE_LINE_NUM`,
+  a.`ACCOUNTED_DR`,
+  a.`ACCOUNTED_CR`,
+  a.`DESCRIPTION`,
+  a.`CREATION_DATE` AS create_date_src,
+  a.etl_load_date,
+  a.`IGNORE_RATE_FLAG`,
+  a.`STATUS`
+FROM `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.GL_JE_LINES AS a
+WHERE
+  `CREATION_DATE` >= '2025-07-01'
+  AND `CREATION_DATE` <= '2025-09-09'
+  AND a.`IGNORE_RATE_FLAG` IS NULL
+""")
+    # CREATE INDEX ON ...: Postgres performance only, nothing to do on Delta
+    # CREATE INDEX ON ...: Postgres performance only, nothing to do on Delta
+    # ANALYZE beacon.staging_gl_lines ...: Postgres performance only, nothing to do on Delta
     sj_tDBInput_2()  # COMPONENT_OK tDBRow_1 -> tDBInput_2
 
 def sj_tJava_9():
@@ -350,8 +376,42 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2 (temp_table)
-    # @@STUB:Sa6c456be10@@ sql: expected one statement, got 5
-    raise NotImplementedError("Sa6c456be10: tPostgresqlRow tDBRow_2, see todo.json")
+    # 5 statements, run in order
+    run_sql(f"""
+DROP TABLE `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.staging_gl_lines
+""")
+    run_sql(f"""
+CREATE TABLE `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.staging_gl_lines
+USING DELTA AS
+SELECT
+  a.`JE_HEADER_ID`,
+  a.`SUBLEDGER_DOC_SEQUENCE_VALUE`,
+  a.`CODE_COMBINATION_ID`,
+  a.`JE_LINE_NUM`,
+  a.`ACCOUNTED_DR`,
+  a.`ACCOUNTED_CR`,
+  a.`DESCRIPTION`,
+  a.`CREATION_DATE` AS create_date_src,
+  a.etl_load_date,
+  a.`IGNORE_RATE_FLAG`,
+  a.`STATUS`
+FROM `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.GL_JE_LINES AS a
+LEFT JOIN `nivabupa_{env}_beacon_catalog`.nivabupa_beacon_raw.GL_JE_HEADERS AS b
+  ON a.`JE_HEADER_ID` = b.`JE_HEADER_ID`
+WHERE
+  a.`IGNORE_RATE_FLAG` IS NULL
+  AND (
+    CAST(a.`CREATION_DATE` AS DATE) BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+    OR CAST(a.`etl_load_date` AS DATE) BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+    OR CAST(b.`etl_load_date` AS DATE) BETWEEN '{context.last_load_date}' AND '{context.incremental_end_datetime}'
+  ) /* (a.\"CREATION_DATE\" :: date between '2025-11-24 00:00:00' and '{context.incremental_end_datetime}'
+           OR a.\"etl_load_date\" :: date between '2025-11-24 00:00:00' and '{context.incremental_end_datetime}'
+OR b.\"etl_load_date\" :: date between '2025-11-24 00:00:00' and '{context.incremental_end_datetime}') 
+*/
+""")
+    # CREATE INDEX ON ...: Postgres performance only, nothing to do on Delta
+    # CREATE INDEX ON ...: Postgres performance only, nothing to do on Delta
+    # ANALYZE beacon.staging_gl_lines ...: Postgres performance only, nothing to do on Delta
     sj_tDBInput_3()  # COMPONENT_OK tDBRow_2 -> tDBInput_3
 
 def sj_tSetGlobalVar_2():

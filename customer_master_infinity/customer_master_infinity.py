@@ -47,20 +47,20 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'delta_table_name': 'String',
  'sourcedblogschema': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'last_load_date': None,
+ 'last_load_date': '',
  'load_from_date': '01-01-1900 00:00',
  'source_system': 'INFINITY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'customer_master_infinity',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -69,7 +69,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'toemail': None,
  'max_rejection_id': None,
  'rejected_count': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'config_file_path': '"/home/nivanewbi/context_customer_master_infinity.csv"',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
@@ -77,7 +77,7 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'rejected_records_table': 'rejected_records',
  'incremental_day_count': None,
  'rejection_id': None,
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'delta_table_name': 'customer_master_infinity_delta',
  'sourcedblogschema': 'log_db'}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
@@ -477,7 +477,11 @@ def sj_tDBInput_6():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row17 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -528,7 +532,11 @@ def sj_tDBInput_7():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row30 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -575,7 +583,23 @@ WITH RankedApplications AS (
     pr.`middle_name`,
     pr.`last_name`,
     pr.`dob`,
-    EXTRACT(YEAR FROM AGE(pr.`dob`)) AS age,
+    (
+      CASE
+        WHEN CURRENT_DATE >= pr.`dob`
+        THEN YEAR(CURRENT_DATE) - YEAR(pr.`dob`) - CASE
+          WHEN DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss') < DATE_FORMAT(pr.`dob`, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(pr.`dob`) - YEAR(CURRENT_DATE) - CASE
+            WHEN DATE_FORMAT(pr.`dob`, 'MMddHHmmss') < DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS age,
     pr.`gender`,
     CASE
       WHEN LENGTH(TRIM(pr.`mobile1`)) < 10 OR LENGTH(TRIM(pr.`mobile1`)) > 13
@@ -635,11 +659,11 @@ WHERE
     df_row1 = talend_schema(df_row1, [('source_application', 'String'), ('Entity_ID', 'String'), ('member_title', 'String'), ('member_name', 'String'), ('first_name', 'String'), ('middle_name', 'String'), ('last_name', 'String'), ('dob', 'Date'), ('age', 'Integer'), ('gender', 'String'), ('mobile1', 'String'), ('email', 'String'), ('coi_number', 'String'), ('mobile2', 'String'), ('occupation', 'String'), ('membership_number', 'String'), ('member_number', 'String'), ('partner_id', 'String'), ('relationship', 'String'), ('is_proposer', 'String'), ('cont_no', 'String'), ('application_number', 'String'), ('application_id', 'String'), ('lg_name', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('deletion_status', 'String'), ('memberid', 'String'), ('partner_code', 'String'), ('row_num_RANK', 'Integer'), ('flg1', 'Integer'), ('flg2', 'Integer')])
     df_row1 = java_trim(df_row1, ['source_application', 'Entity_ID', 'member_title', 'member_name', 'first_name', 'middle_name', 'last_name', 'gender', 'mobile1', 'email', 'coi_number', 'mobile2', 'occupation', 'membership_number', 'member_number', 'partner_id', 'relationship', 'is_proposer', 'cont_no', 'application_number', 'application_id', 'lg_name', 'deletion_status', 'memberid', 'partner_code'])  # Talend trims these on read
     # --- tMap tMap_1
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_source_application", concat_java(F.lit('infinity '), F.when(((F.col("row1.partner_code").isNull() | (F.col("row1.partner_code") == F.lit(''))) | (F.length(TRIM(F.col("row1.partner_code"))) == F.lit(0))), F.lit('NA')).otherwise(F.col("row1.partner_code"))))
     _m = _m.withColumn("__var_app_no_flg", F.when(ISNULL(F.col("row1.application_number")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.col("row1.create_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
-    _m = _m.withColumn("__var_dob_flg", isDate(F.col("row1.dob").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.coalesce(F.date_format(F.col("row1.create_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_dob_flg", isDate(F.coalesce(F.date_format(F.col("row1.dob"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_mob_flg", F.when(((F.col("row1.flg1") == F.lit(0)) | (F.col("row1.flg2") == F.lit(0))), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_mob_msg", F.when((F.col("__var_mob_flg") == F.lit(False)), F.lit('mobile_no')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_app_no_msg", F.when((F.col("__var_app_no_flg") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -649,7 +673,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(F.when((F.col("__var_app_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_app_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_createdatetime_src_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_createdatetime_src_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_mob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_mob_msg"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_dob_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(F.when((F.col("__var_app_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_app_no_msg"))), F.when((F.col("__var_createdatetime_src_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_createdatetime_src_msg")))), F.when((F.col("__var_mob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_mob_msg")))), F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_dob_msg")))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & F.col("__var_rejection_reason").contains(F.lit('invalid format'))), F.lit(True)).otherwise(F.lit(False))))
-    _m = _m.withColumn("__var_rejection_id", sequence_col('s1', 1, 1))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', 1, 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_copyOfcopyOfvalidation_records = _m.filter(F.col("__var_app_no_flg")).select(
     UPCASE(F.col("__var_source_application")).alias('source_application'),
     F.col("row1.Entity_ID").alias('entity_id'),
@@ -773,7 +797,23 @@ WITH RankedApplications AS (
     pr.`middle_name`,
     pr.`last_name`,
     pr.`dob`,
-    EXTRACT(YEAR FROM AGE(pr.`dob`)) AS age,
+    (
+      CASE
+        WHEN CURRENT_DATE >= pr.`dob`
+        THEN YEAR(CURRENT_DATE) - YEAR(pr.`dob`) - CASE
+          WHEN DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss') < DATE_FORMAT(pr.`dob`, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(pr.`dob`) - YEAR(CURRENT_DATE) - CASE
+            WHEN DATE_FORMAT(pr.`dob`, 'MMddHHmmss') < DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS age,
     pr.`gender`,
     CASE
       WHEN LENGTH(TRIM(pr.`mobile1`)) < 10 OR LENGTH(TRIM(pr.`mobile1`)) > 13
@@ -845,11 +885,11 @@ WHERE
     df_row11 = java_trim(df_row11, ['source_application', 'Entity_ID', 'member_title', 'member_name', 'first_name', 'middle_name', 'last_name', 'gender', 'mobile1', 'email', 'coi_number', 'mobile2', 'occupation', 'membership_number', 'member_number', 'partner_id', 'relationship', 'is_proposer', 'cont_no', 'application_number', 'application_id', 'lg_name', 'deletion_status', 'memberid', 'partner_code'])  # Talend trims these on read
     globalMap["tDBInput_4_NB_LINE"] = df_row11.count()
     # --- tMap tMap_5
-    _m = df_row11.alias('row11')
+    _m = df_row11.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row11')
     _m = _m.withColumn("__var_source_application", concat_java(F.lit('infinity '), F.when(((F.col("row11.partner_code").isNull() | (F.col("row11.partner_code") == F.lit(''))) | (F.length(TRIM(F.col("row11.partner_code"))) == F.lit(0))), F.lit('NA')).otherwise(F.col("row11.partner_code"))))
     _m = _m.withColumn("__var_app_no_flg", F.when(ISNULL(F.col("row11.application_number")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.col("row11.create_datetime_src").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
-    _m = _m.withColumn("__var_dob_flg", isDate(F.col("row11.dob").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_createdatetime_src_flg", isDate(F.coalesce(F.date_format(F.col("row11.create_datetime_src"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_dob_flg", isDate(F.coalesce(F.date_format(F.col("row11.dob"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_mob_flg", F.when(((F.col("row11.flg1") == F.lit(0)) | (F.col("row11.flg2") == F.lit(0))), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_mob_msg", F.when((F.col("__var_mob_flg") == F.lit(False)), F.lit('mobile_no')).otherwise(F.lit('')))
     _m = _m.withColumn("__var_app_no_msg", F.when((F.col("__var_app_no_flg") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -859,7 +899,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(F.when((F.col("__var_app_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_app_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_createdatetime_src_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_createdatetime_src_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_mob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_mob_msg"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_dob_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(F.when((F.col("__var_app_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_app_no_msg"))), F.when((F.col("__var_createdatetime_src_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_createdatetime_src_msg")))), F.when((F.col("__var_mob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_mob_msg")))), F.when((F.col("__var_dob_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_dob_msg")))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & F.col("__var_rejection_reason").contains(F.lit('invalid format'))), F.lit(True)).otherwise(F.lit(False))))
-    _m = _m.withColumn("__var_rejection_id", sequence_col('s1', 1, 1))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', 1, 1, F.lit(True), F.lit(None))  # Numeric.sequence, row by row
     df_copyOfcopyOfcopyOfvalidation_records = _m.filter(F.col("__var_app_no_flg")).select(
     UPCASE(F.col("__var_source_application")).alias('source_application'),
     F.col("row11.Entity_ID").alias('entity_id'),
@@ -1041,16 +1081,32 @@ def sj_tDBRow_2():
     """Talend subjob starting at tDBRow_2."""
     globalMap["__current_component"] = 'tDBRow_2'
     # --- tPostgresqlRow tDBRow_2
-    # @@STUB:S9805e0ec9c@@ sql: expected one statement, got 3
-    raise NotImplementedError("S9805e0ec9c: tPostgresqlRow tDBRow_2, see todo.json")
+    # 3 statements, run in order
+    run_sql(f"""
+CREATE TABLE IF NOT EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.customer_master_infinity_delta (
+  application_number VARCHAR(100),
+  insert_datetime TIMESTAMP
+)
+USING DELTA
+""")
+    # ALTER ... OWNER TO: Postgres permissions, nothing to do on Delta (UC grants)
+    # /* Index: customer_master_infinity_delta_idx ...: Postgres performance only, nothing to do on Delta
     sj_tDBRow_3()  # COMPONENT_OK tDBRow_2 -> tDBRow_3
 
 def sj_tDBRow_3():
     """Talend subjob starting at tDBRow_3."""
     globalMap["__current_component"] = 'tDBRow_3'
     # --- tPostgresqlRow tDBRow_3
-    # @@STUB:S25dc9a765a@@ sql: expected one statement, got 3
-    raise NotImplementedError("S25dc9a765a: tPostgresqlRow tDBRow_3, see todo.json")
+    # 3 statements, run in order
+    run_sql(f"""
+CREATE TABLE IF NOT EXISTS `nivabupa_{env}_audit_catalog`.nivabupa_audit_curated.`{context.delta_table_name}` (
+  application_number VARCHAR(100),
+  insert_datetime TIMESTAMP
+)
+USING DELTA
+""")
+    # ALTER ... OWNER TO: Postgres permissions, nothing to do on Delta (UC grants)
+    # /* Index: customer_master_infinity_delta_idx ...: Postgres performance only, nothing to do on Delta
     sj_tDBInput_5()  # COMPONENT_OK tDBRow_3 -> tDBInput_5
 
 def sj_tLibraryLoad_1():

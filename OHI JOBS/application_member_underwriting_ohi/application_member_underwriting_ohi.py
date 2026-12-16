@@ -612,56 +612,72 @@ WITH `BASE_POLICIES` /* AND \"APPLICATION_ID\"='810006050050' */ AS (
 ), `EXCLUSIONDETAILS_BV` AS (
   SELECT
     `BASE_TABLE_ID`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_TYPE_DESCR` AS STRING) AS v)
-          )
-        ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `EXCLUSION_TYPE_DESCR`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_DESCR_DESCR` AS STRING) AS v)
-          )
-        ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `EXCLUSION_DESCR_DESCR`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(
-              `EXCLUSION_START_DATE` AS k0,
-              CAST(CASE WHEN `EXCLUSION_TYPE` = 'PMNT_EXCL' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+    CASE
+      WHEN COUNT(`EXCLUSION_TYPE_DESCR`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_TYPE_DESCR` AS STRING) AS v)
             )
-          )
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `PERMANENT_EXCLUSION`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(
-              `EXCLUSION_START_DATE` AS k0,
-              CAST(CASE WHEN `EXCLUSION_TYPE` = 'DAY1_PED' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+        '~ '
+      )
+    END AS `EXCLUSION_TYPE_DESCR`,
+    CASE
+      WHEN COUNT(`EXCLUSION_DESCR_DESCR`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_DESCR_DESCR` AS STRING) AS v)
             )
-          )
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `DAY1_PED_EXCLUSION`
+        '~ '
+      )
+    END AS `EXCLUSION_DESCR_DESCR`,
+    CASE
+      WHEN COUNT(CASE WHEN `EXCLUSION_TYPE` = 'PMNT_EXCL' THEN `EXCLUSION_DESCR_DESCR` END) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(
+                `EXCLUSION_START_DATE` AS k0,
+                CAST(CASE WHEN `EXCLUSION_TYPE` = 'PMNT_EXCL' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+              )
+            )
+          ),
+          x -> x.v
+        ),
+        '~ '
+      )
+    END AS `PERMANENT_EXCLUSION`,
+    CASE
+      WHEN COUNT(CASE WHEN `EXCLUSION_TYPE` = 'DAY1_PED' THEN `EXCLUSION_DESCR_DESCR` END) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(
+                `EXCLUSION_START_DATE` AS k0,
+                CAST(CASE WHEN `EXCLUSION_TYPE` = 'DAY1_PED' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+              )
+            )
+          ),
+          x -> x.v
+        ),
+        '~ '
+      )
+    END AS `DAY1_PED_EXCLUSION`
   FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICY_ENROLLMENTS_DR_EXCLUSIONDETAILS_BV
   WHERE
     is_deleted = 'N'
@@ -798,56 +814,72 @@ WITH `POL_BASE` /* AND \"APPLICATION_ID\"='810006050050' */ AS (
 ), `EXCLUSIONDETAILS_BV` AS (
   SELECT
     `BASE_TABLE_ID`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_TYPE_DESCR` AS STRING) AS v)
-          )
-        ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `EXCLUSION_TYPE_DESCR`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_DESCR_DESCR` AS STRING) AS v)
-          )
-        ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `EXCLUSION_DESCR_DESCR`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(
-              `EXCLUSION_START_DATE` AS k0,
-              CAST(CASE WHEN `EXCLUSION_TYPE` = 'PMNT_EXCL' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+    CASE
+      WHEN COUNT(`EXCLUSION_TYPE_DESCR`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_TYPE_DESCR` AS STRING) AS v)
             )
-          )
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `PERMANENT_EXCLUSION`,
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(
-              `EXCLUSION_START_DATE` AS k0,
-              CAST(CASE WHEN `EXCLUSION_TYPE` = 'DAY1_PED' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+        '~ '
+      )
+    END AS `EXCLUSION_TYPE_DESCR`,
+    CASE
+      WHEN COUNT(`EXCLUSION_DESCR_DESCR`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_DESCR_DESCR` AS STRING) AS v)
             )
-          )
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '~ '
-    ) AS `DAY1_PED_EXCLUSION`
+        '~ '
+      )
+    END AS `EXCLUSION_DESCR_DESCR`,
+    CASE
+      WHEN COUNT(CASE WHEN `EXCLUSION_TYPE` = 'PMNT_EXCL' THEN `EXCLUSION_DESCR_DESCR` END) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(
+                `EXCLUSION_START_DATE` AS k0,
+                CAST(CASE WHEN `EXCLUSION_TYPE` = 'PMNT_EXCL' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+              )
+            )
+          ),
+          x -> x.v
+        ),
+        '~ '
+      )
+    END AS `PERMANENT_EXCLUSION`,
+    CASE
+      WHEN COUNT(CASE WHEN `EXCLUSION_TYPE` = 'DAY1_PED' THEN `EXCLUSION_DESCR_DESCR` END) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(
+                `EXCLUSION_START_DATE` AS k0,
+                CAST(CASE WHEN `EXCLUSION_TYPE` = 'DAY1_PED' THEN `EXCLUSION_DESCR_DESCR` END AS STRING) AS v
+              )
+            )
+          ),
+          x -> x.v
+        ),
+        '~ '
+      )
+    END AS `DAY1_PED_EXCLUSION`
   FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICY_ENROLLMENTS_DR_EXCLUSIONDETAILS_BV
   WHERE
     is_deleted = 'N'

@@ -65,25 +65,25 @@ CONTEXT_TYPES = {'load_from_date': 'String',
  'startDate': 'String'}
 CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'source_system': 'cur_sales',
- 'source_table_name': None,
- 'table_name': None,
+ 'source_table_name': '',
+ 'table_name': '',
  'target_table_name': 'fact_policy_premium_esr',
- 'context_file_path': None,
- 'last_load_date': None,
- 'saltkey': None,
+ 'context_file_path': '',
+ 'last_load_date': '',
+ 'saltkey': '',
  'proceed_flag': None,
- 'last_load_date_control_lookup': None,
- 'last_load_date_control_main': None,
- 'where': None,
+ 'last_load_date_control_lookup': '',
+ 'last_load_date_control_main': '',
+ 'where': '',
  'lookup_table_data_change': None,
  'endloop': None,
  'endtime': None,
  'limit': None,
  'offset': None,
- 'source_system2': None,
- 'sourcedbmainschema2': None,
+ 'source_system2': '',
+ 'sourcedbmainschema2': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
@@ -91,21 +91,21 @@ CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'cur_sales',
  'sourcedbserver': '172.23.119.186',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'dwh_sales',
- 'targetdbmainschema2': None,
- 'targetdbmainschema3': None,
- 'targetdbmainschema4': None,
+ 'targetdbmainschema2': '',
+ 'targetdbmainschema3': '',
+ 'targetdbmainschema4': '',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
- 'targetdbdatabase1': None,
- 'targetdbmainschema1': None,
- 'targetdblogschema1': None,
- 'target_table_name1': None,
- 'incremental_end_datetime': None,
+ 'targetdbdatabase1': '',
+ 'targetdbmainschema1': '',
+ 'targetdblogschema1': '',
+ 'target_table_name1': '',
+ 'incremental_end_datetime': '',
  'config_file_path': '"/home/nivanewbi/context_fact_policy_premium_ESR.csv"',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
@@ -113,7 +113,7 @@ CONTEXT_DEFAULTS = {'load_from_date': '01-01-1900 00:00',
  'cn1': None,
  'cn2': None,
  'sourcedbmainschema1': 'cur_mdm_master',
- 'startDate': None}  # non-secret values from the Talend context file
+ 'startDate': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -575,8 +575,13 @@ def sj_tJava_4():
     """Talend subjob starting at tJava_4."""
     globalMap["__current_component"] = 'tJava_4'
     # --- tJava tJava_4
-    # @@STUB:J24efed8776@@ java_block: static LocalDate.now
-    raise NotImplementedError("J24efed8776: tJava tJava_4, see todo.json")
+    today = datetime.date.today()
+    year = today.year
+    if (today.month >= 4):
+        context.startDate = TalendDate.formatDate('yyyy-MM-dd', datetime.date((year - 1), 4, 1))
+    else:
+        context.startDate = TalendDate.formatDate('yyyy-MM-dd', datetime.date((year - 2), 4, 1))
+    print(jstr(jconcat('Start Date: ', context.startDate)))
     sj_tJava_2()  # SUBJOB_OK tJava_4 -> tJava_2
 
 

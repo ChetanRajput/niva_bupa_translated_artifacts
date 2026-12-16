@@ -363,7 +363,11 @@ def sj_tDBInput_5():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row15 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -408,7 +412,11 @@ def sj_tDBInput_6():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row16 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -486,10 +494,23 @@ SELECT
   CASE
     WHEN member_dob_flg = 0
     THEN NULL
-    ELSE EXTRACT(YEAR FROM AGE(
-      CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP),
-      CAST(member_dob AS TIMESTAMP)
-    ))
+    ELSE (
+      CASE
+        WHEN CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP) >= CAST(member_dob AS TIMESTAMP)
+        THEN YEAR(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP)) - YEAR(CAST(member_dob AS TIMESTAMP)) - CASE
+          WHEN DATE_FORMAT(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP), 'MMddHHmmss') < DATE_FORMAT(CAST(member_dob AS TIMESTAMP), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(CAST(member_dob AS TIMESTAMP)) - YEAR(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP)) - CASE
+            WHEN DATE_FORMAT(CAST(member_dob AS TIMESTAMP), 'MMddHHmmss') < DATE_FORMAT(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP), 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    )
   END AS proposor_age,
   NULL AS si_mandate,
   is_renewalsignup AS mandate_type,
@@ -614,7 +635,8 @@ WHERE
     df_row23 = talend_schema(df_row23, [('application_id', 'String'), ('application_number', 'String'), ('plan_id', 'String'), ('name_of_the_product', 'String'), ('dm_rider', 'String'), ('product_desc', 'String'), ('room_rent', 'String'), ('product_genre', 'String'), ('payment_frequency', 'String'), ('policy_tenure', 'String'), ('tiered_network_type', 'String'), ('ped_flag', 'String'), ('member_dob', 'String'), ('proposor_age', 'Integer'), ('si_mandate', 'String'), ('mandate_type', 'String'), ('eldest_member_age', 'Integer'), ('product_code', 'String'), ('individual_sum_insured', 'BigDecimal'), ('product_type', 'String'), ('floater_sum_insured', 'BigDecimal'), ('policy_inception_date', 'Date'), ('mandate_flag', 'String'), ('contract_description', 'String'), ('contract_number', 'Integer'), ('goldloanrs', 'BigDecimal'), ('goldloanschemecode', 'String'), ('loanagreementnolosno', 'String'), ('loan_disbursal_date', 'String'), ('remarks', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('previous_policy_no', 'String'), ('member_dob_flg', 'Integer'), ('loan_disbursal_date_flg', 'Integer'), ('source_application', 'String'), ('gccsum_insured', 'BigDecimal'), ('ghisum_insured', 'BigDecimal'), ('gpasum_insured', 'BigDecimal')])
     globalMap["tDBInput_1_NB_LINE"] = df_row23.count()
     # --- tMap tMap_6
-    _m = df_row23.alias('row23')
+    _m = df_row23.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row23')
+    _m = sequence_when(_m, "__seq_out6_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.lit(True)) & F.coalesce(((F.col("row23.member_dob_flg") == F.lit(0)) | (F.col("row23.loan_disbursal_date_flg") == F.lit(0))), F.lit(False)), F.lit(None))  # Numeric.sequence, row by row
     df_row1 = _m.select(
     F.col("row23.application_id").alias('application_id'),
     F.col("row23.application_number").alias('application_number'),
@@ -664,10 +686,10 @@ WHERE
     F.col("row23.loan_disbursal_date").alias('loan_disbursal_date'),
     F.when((F.col("row23.member_dob_flg") == F.lit(0)), F.lit('member_dob is invalid format')).otherwise(F.when((F.col("row23.loan_disbursal_date_flg") == F.lit(0)), F.lit('loan_disbursal_date is invalid format')).otherwise(F.lit(''))).alias('rejection_reason'),
     F.when((F.col("row23.member_dob_flg") == F.lit(0)), F.lit('member_dob_flg')).otherwise(F.when((F.col("row23.loan_disbursal_date_flg") == F.lit(0)), F.lit('loan_disbursal')).otherwise(F.lit(''))).alias('source_field'),
-    sequence_col('s1', (context.max_rejection_id + 1), 1).alias('rejection_id')
+    F.col("__seq_out6_rejection_id").alias('rejection_id')
 )
     # --- tMap tMap_1 (segregating_input)
-    _m = df_row1.alias('row1')
+    _m = df_row1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row1')
     _m = _m.withColumn("__var_application_id_flg", F.when(ISNULL(F.col("row1.application_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_number_flg", F.when(ISNULL(F.col("row1.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_id_msg", F.when((F.col("__var_application_id_flg") == F.lit(False)), F.lit('pivotal_appid')).otherwise(F.lit('')))
@@ -675,7 +697,7 @@ WHERE
     _m = _m.withColumn("__var_identifier", F.when(((F.col("__var_application_id_flg") == F.lit(True)) & (F.col("__var_application_number_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_id_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_id_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_id_msg")), F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_application_number_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_out1 = _m.filter(F.col("__var_identifier")).select(
     F.col("row1.application_id").alias('application_id'),
     F.col("row1.application_number").alias('application_number'),
@@ -917,10 +939,23 @@ SELECT
   CASE
     WHEN member_dob_flg = 0
     THEN NULL
-    ELSE EXTRACT(YEAR FROM AGE(
-      CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP),
-      CAST(member_dob AS TIMESTAMP)
-    ))
+    ELSE (
+      CASE
+        WHEN CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP) >= CAST(member_dob AS TIMESTAMP)
+        THEN YEAR(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP)) - YEAR(CAST(member_dob AS TIMESTAMP)) - CASE
+          WHEN DATE_FORMAT(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP), 'MMddHHmmss') < DATE_FORMAT(CAST(member_dob AS TIMESTAMP), 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(CAST(member_dob AS TIMESTAMP)) - YEAR(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP)) - CASE
+            WHEN DATE_FORMAT(CAST(member_dob AS TIMESTAMP), 'MMddHHmmss') < DATE_FORMAT(CAST(CURRENT_TIMESTAMP() - INTERVAL '1' DAY AS TIMESTAMP), 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    )
   END AS proposor_age,
   NULL AS si_mandate,
   is_renewalsignup AS mandate_type,
@@ -1048,7 +1083,8 @@ WHERE
     df_row6 = talend_schema(df_row6, [('application_id', 'String'), ('application_number', 'String'), ('plan_id', 'String'), ('name_of_the_product', 'String'), ('dm_rider', 'String'), ('product_desc', 'String'), ('room_rent', 'String'), ('product_genre', 'String'), ('payment_frequency', 'String'), ('policy_tenure', 'String'), ('tiered_network_type', 'String'), ('ped_flag', 'String'), ('member_dob', 'String'), ('proposor_age', 'Integer'), ('si_mandate', 'String'), ('mandate_type', 'String'), ('eldest_member_age', 'Integer'), ('product_code', 'String'), ('individual_sum_insured', 'BigDecimal'), ('product_type', 'String'), ('floater_sum_insured', 'BigDecimal'), ('policy_inception_date', 'Date'), ('mandate_flag', 'String'), ('contract_description', 'String'), ('contract_number', 'Integer'), ('goldloanrs', 'BigDecimal'), ('goldloanschemecode', 'String'), ('loanagreementnolosno', 'String'), ('loan_disbursal_date', 'String'), ('remarks', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('previous_policy_no', 'String'), ('member_dob_flg', 'Integer'), ('loan_disbursal_date_flg', 'Integer'), ('source_application', 'String'), ('gccsum_insured', 'BigDecimal'), ('ghisum_insured', 'BigDecimal'), ('gpasum_insured', 'BigDecimal')])
     globalMap["tDBInput_2_NB_LINE"] = df_row6.count()
     # --- tMap tMap_4
-    _m = df_row6.alias('row6')
+    _m = df_row6.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row6')
+    _m = sequence_when(_m, "__seq_copyOfout6_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.lit(True)) & F.coalesce(((F.col("row6.member_dob_flg") == F.lit(0)) | (F.col("row6.loan_disbursal_date_flg") == F.lit(0))), F.lit(False)), F.lit(None))  # Numeric.sequence, row by row
     df_copyOfrow1 = _m.select(
     F.col("row6.application_id").alias('application_id'),
     F.col("row6.application_number").alias('application_number'),
@@ -1098,10 +1134,10 @@ WHERE
     F.col("row6.loan_disbursal_date").alias('loan_disbursal_date'),
     F.when((F.col("row6.member_dob_flg") == F.lit(0)), F.lit('member_dob is invalid format')).otherwise(F.when((F.col("row6.loan_disbursal_date_flg") == F.lit(0)), F.lit('loan_disbursal_date is invalid format')).otherwise(F.lit(''))).alias('rejection_reason'),
     F.when((F.col("row6.member_dob_flg") == F.lit(0)), F.lit('member_dob_flg')).otherwise(F.when((F.col("row6.loan_disbursal_date_flg") == F.lit(0)), F.lit('loan_disbursal')).otherwise(F.lit(''))).alias('source_field'),
-    sequence_col('s1', (context.max_rejection_id + 1), 1).alias('rejection_id')
+    F.col("__seq_copyOfout6_rejection_id").alias('rejection_id')
 )
     # --- tMap tMap_7 (segregating_input)
-    _m = df_copyOfrow1.alias('copyOfrow1')
+    _m = df_copyOfrow1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('copyOfrow1')
     _m = _m.withColumn("__var_application_id_flg", F.when(ISNULL(F.col("copyOfrow1.application_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_number_flg", F.when(ISNULL(F.col("copyOfrow1.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_application_id_msg", F.when((F.col("__var_application_id_flg") == F.lit(False)), F.lit('pivotal_appid')).otherwise(F.lit('')))
@@ -1109,7 +1145,7 @@ WHERE
     _m = _m.withColumn("__var_identifier", F.when(((F.col("__var_application_id_flg") == F.lit(True)) & (F.col("__var_application_number_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_id_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_id_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_id_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_id_msg")), F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_application_number_msg")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfout1_0 = _m.filter(F.col("__var_identifier")).select(
     F.col("copyOfrow1.application_id").alias('application_id'),
     F.col("copyOfrow1.application_number").alias('application_number'),

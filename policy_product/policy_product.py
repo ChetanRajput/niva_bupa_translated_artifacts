@@ -90,7 +90,7 @@ def sj_tRunJob_2():
     """Talend subjob starting at tRunJob_2."""
     globalMap["__current_component"] = 'tRunJob_2'
     # --- tRunJob tRunJob_2 (policy_product_maximus)
-    run_child_job('./policy_product_maximus', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./policy_product_maximus', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tJava_1():
     """Talend subjob starting at tJava_1."""
@@ -103,7 +103,7 @@ def sj_tRunJob_1():
     """Talend subjob starting at tRunJob_1."""
     globalMap["__current_component"] = 'tRunJob_1'
     # --- tRunJob tRunJob_1 (policy_product_phoenix)
-    run_child_job('./policy_product_phoenix', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=False)
+    run_child_job('./policy_product_phoenix', context, dbutils, transmit_whole_context=True, params={'config_file_path': context.config_file_path}, die_on_error=True)
 
 def sj_tParallelize_1():
     """Talend subjob starting at tParallelize_1."""
@@ -111,8 +111,14 @@ def sj_tParallelize_1():
     # --- tParallelize tParallelize_1
     # tParallelize tParallelize_1: nothing to do on Databricks (Delta, no connections)
     pass
-    sj_tJava_2()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
-    sj_tJava_1()  # tParallelize branch (run sequentially; see run_parallel for real parallelism)
+    try:
+        sj_tJava_2()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_2', _branch_exc)
+    try:
+        sj_tJava_1()  # tParallelize branch (Talend: own thread; sequential here)
+    except Exception as _branch_exc:
+        parallel_branch_failed('tJava_1', _branch_exc)
 
 
 # COMMAND ----------

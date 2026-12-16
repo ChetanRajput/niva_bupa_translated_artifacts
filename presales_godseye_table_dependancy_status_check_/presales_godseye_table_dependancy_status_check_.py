@@ -29,7 +29,7 @@ CONTEXT_DEFAULTS = {'cn1': None,
  'control_table': 'control',
  'loop_continue': None,
  'iteration': None,
- 'ods_data_load_status': None}  # non-secret values from the Talend context file
+ 'ods_data_load_status': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))

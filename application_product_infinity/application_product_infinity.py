@@ -52,23 +52,23 @@ CONTEXT_TYPES = {'load_from_date': 'String',
 CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
  'source_system': 'INFINITY',
  'source_table_name': 'infinity_app_merged_tbl',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'application_product_infinity',
- 'context_file_path': None,
- 'dbclass': None,
- 'last_load_date': None,
- 'saltkey': None,
+ 'context_file_path': '',
+ 'dbclass': '',
+ 'last_load_date': '',
+ 'saltkey': '',
  'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'source_system2': None,
+ 'source_system2': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'INFINITY',
- 'sourcedbmainschema2': None,
- 'startdateload': None,
+ 'sourcedbmainschema2': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -76,16 +76,16 @@ CONTEXT_DEFAULTS = {'load_from_date': '1990-01-01 00:00:00',
  'targetdbserver': '172.23.119.186',
  'toemail': None,
  'max_rejection_id': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
  'config_file_path': '"/home/nivanewbi/context_application_product_infinity.txt"',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
- 'hist_table_name': None,
+ 'hist_table_name': '',
  'rejected_records_table': 'rejected_records',
  'incremental_day_count': '1',
- 'incremental_end_datetime': None}  # non-secret values from the Talend context file
+ 'incremental_end_datetime': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -529,7 +529,23 @@ FROM (
     app.`replicationdatetime` AS `replicationdatetime`,
     app.`contract_description` AS `contract_description`,
     app.`plan_description` AS name_of_the_product,
-    CAST(EXTRACT(YEAR FROM AGE(mem.`dob`)) AS INT) AS proposor_age,
+    CAST((
+      CASE
+        WHEN CURRENT_DATE >= mem.`dob`
+        THEN YEAR(CURRENT_DATE) - YEAR(mem.`dob`) - CASE
+          WHEN DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss') < DATE_FORMAT(mem.`dob`, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(mem.`dob`) - YEAR(CURRENT_DATE) - CASE
+            WHEN DATE_FORMAT(mem.`dob`, 'MMddHHmmss') < DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) AS proposor_age,
     CASE
       WHEN COALESCE(CAST(app.`childcount` AS INT), 0) > 0
       THEN COALESCE(app.`adultcount`, '0') || 'A ' || COALESCE(app.`childcount`, '0') || 'C'
@@ -557,7 +573,7 @@ WHERE
 """), ['application_id', 'application_number', 'plan_id', 'product_desc', 'policy_tenure', 'si_mandate', 'mandate_type', 'product_code', 'mandate_flag', 'contract_number', 'loan_agreement_nolosno', 'remarks', 'loan_amount', 'loan_tenure', 'loan_type', 'lead_id', 'lead_ownerid', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'contract_description', 'name_of_the_product', 'proposor_age', 'family_combination', 'partner_code', 'gcc_suminsured', 'ghi_suminsured', 'gpa_suminsured'])
     df_row15 = talend_schema(df_row15, [('application_id', 'String'), ('application_number', 'String'), ('plan_id', 'String'), ('product_desc', 'String'), ('policy_tenure', 'String'), ('si_mandate', 'String'), ('mandate_type', 'String'), ('product_code', 'String'), ('mandate_flag', 'String'), ('contract_number', 'String'), ('loan_agreement_nolosno', 'String'), ('remarks', 'String'), ('loan_amount', 'BigDecimal'), ('loan_tenure', 'BigDecimal'), ('loan_type', 'String'), ('lead_id', 'String'), ('lead_ownerid', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('contract_description', 'String'), ('name_of_the_product', 'String'), ('proposor_age', 'Integer'), ('family_combination', 'String'), ('partner_code', 'String'), ('gcc_suminsured', 'BigDecimal'), ('ghi_suminsured', 'BigDecimal'), ('gpa_suminsured', 'BigDecimal')])
     # --- tMap tMap_1
-    _m = df_row15.alias('row15')
+    _m = df_row15.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row15')
     _m = _m.withColumn("__var_application_number_flag", F.when(ISNULL(F.col("row15.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_contract_number_flag", F.when(ISNULL(F.col("row15.contract_number")), F.lit(True)).otherwise(F.when(F.col("row15.contract_number").rlike("^(?:" + '\\d+' + ")$"), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_application_number_msg", F.when((F.col("__var_application_number_flag") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -566,7 +582,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_contract_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_contract_number_msg"), F.lit(' invalid format')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_number_msg")), F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_number_msg"))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     _m = _m.withColumn("__var_source_application", concat_java(F.lit('INFINITY '), F.when(((F.col("row15.partner_code").isNull() | (F.col("row15.partner_code") == F.lit(''))) | (F.length(TRIM(F.col("row15.partner_code"))) == F.lit(0))), F.lit('NA')).otherwise(F.col("row15.partner_code"))))
     df_output = _m.filter(((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False))) | (F.col("__var_contract_number_flag") == F.lit(True)))).select(
     F.when(ISNULL(F.col("row15.application_id")), F.lit('NA')).otherwise(F.col("row15.application_id")).alias('application_id'),
@@ -746,7 +762,23 @@ FROM (
     app.`replicationdatetime` AS `replicationdatetime`,
     app.`contract_description` AS `contract_description`,
     app.`plan_description` AS name_of_the_product,
-    CAST(EXTRACT(YEAR FROM AGE(mem.`dob`)) AS INT) AS proposor_age,
+    CAST((
+      CASE
+        WHEN CURRENT_DATE >= mem.`dob`
+        THEN YEAR(CURRENT_DATE) - YEAR(mem.`dob`) - CASE
+          WHEN DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss') < DATE_FORMAT(mem.`dob`, 'MMddHHmmss')
+          THEN 1
+          ELSE 0
+        END
+        ELSE -(
+          YEAR(mem.`dob`) - YEAR(CURRENT_DATE) - CASE
+            WHEN DATE_FORMAT(mem.`dob`, 'MMddHHmmss') < DATE_FORMAT(CURRENT_DATE, 'MMddHHmmss')
+            THEN 1
+            ELSE 0
+          END
+        )
+      END
+    ) AS INT) AS proposor_age,
     CASE
       WHEN COALESCE(CAST(app.`childcount` AS INT), 0) > 0
       THEN COALESCE(app.`adultcount`, '0') || 'A ' || COALESCE(app.`childcount`, '0') || 'C'
@@ -778,7 +810,7 @@ WHERE
 """), ['application_id', 'application_number', 'plan_id', 'product_desc', 'policy_tenure', 'si_mandate', 'mandate_type', 'product_code', 'mandate_flag', 'contract_number', 'loan_agreement_nolosno', 'remarks', 'loan_amount', 'loan_tenure', 'loan_type', 'lead_id', 'lead_ownerid', 'create_datetime_src', 'upd_datetime_src', 'replicationdatetime', 'contract_description', 'name_of_the_product', 'proposor_age', 'family_combination', 'partner_code', 'gcc_suminsured', 'ghi_suminsured', 'gpa_suminsured'])
     df_row8 = talend_schema(df_row8, [('application_id', 'String'), ('application_number', 'String'), ('plan_id', 'String'), ('product_desc', 'String'), ('policy_tenure', 'String'), ('si_mandate', 'String'), ('mandate_type', 'String'), ('product_code', 'String'), ('mandate_flag', 'String'), ('contract_number', 'String'), ('loan_agreement_nolosno', 'String'), ('remarks', 'String'), ('loan_amount', 'BigDecimal'), ('loan_tenure', 'BigDecimal'), ('loan_type', 'String'), ('lead_id', 'String'), ('lead_ownerid', 'String'), ('create_datetime_src', 'Date'), ('upd_datetime_src', 'Date'), ('replicationdatetime', 'Date'), ('contract_description', 'String'), ('name_of_the_product', 'String'), ('proposor_age', 'Integer'), ('family_combination', 'String'), ('partner_code', 'String'), ('gcc_suminsured', 'BigDecimal'), ('ghi_suminsured', 'BigDecimal'), ('gpa_suminsured', 'BigDecimal')])
     # --- tMap tMap_5
-    _m = df_row8.alias('row8')
+    _m = df_row8.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row8')
     _m = _m.withColumn("__var_application_number_flag", F.when(ISNULL(F.col("row8.application_number")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_contract_number_flag", F.when(ISNULL(F.col("row8.contract_number")), F.lit(True)).otherwise(F.when(F.col("row8.contract_number").rlike("^(?:" + '\\d+' + ")$"), F.lit(True)).otherwise(F.lit(False))))
     _m = _m.withColumn("__var_application_number_msg", F.when((F.col("__var_application_number_flag") == F.lit(False)), F.lit('application_number')).otherwise(F.lit('')))
@@ -787,7 +819,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_application_number_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_contract_number_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_contract_number_msg"), F.lit(' invalid format')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_number_msg")), F.when((F.col("__var_application_number_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_application_number_msg"))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     _m = _m.withColumn("__var_source_application", concat_java(F.lit('INFINITY '), F.when(((F.col("row8.partner_code").isNull() | (F.col("row8.partner_code") == F.lit(''))) | (F.length(TRIM(F.col("row8.partner_code"))) == F.lit(0))), F.lit('NA')).otherwise(F.col("row8.partner_code"))))
     df_copyOfoutput = _m.filter(((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False))) | (F.col("__var_contract_number_flag") == F.lit(True)))).select(
     F.when(ISNULL(F.col("row8.application_id")), F.lit('NA')).otherwise(F.col("row8.application_id")).alias('application_id'),

@@ -536,7 +536,7 @@ SELECT
   CASE
     WHEN SUBSTRING(cus.`CONT_NO`, 1, 1) = '3'
     THEN 'B2C'
-    WHEN cus.`IS_MASTER_POLICY_CONCEPT` IN ('2', '4')
+    WHEN cus.`IS_MASTER_POLICY_CONCEPT` IN (2, 4)
     THEN 'B2O'
     WHEN cus.`IS_MASTER_POLICY_CONCEPT` IS NULL
     THEN 'B2B'
@@ -573,14 +573,14 @@ GROUP BY
     df_out1 = talend_schema(df_out1, [('transaction_id', 'String'), ('policy_no', 'String'), ('transaction_type', 'String'), ('transaction_date', 'Date'), ('transaction_reporting_date', 'Date'), ('cont_no', 'String'), ('cont_yymm', 'String'), ('nop', 'Integer'), ('policy_nol', 'Integer'), ('net_premium', 'BigDecimal'), ('gross_premium', 'Integer'), ('upd_date_bf_txn', 'Date'), ('create_date_src', 'Date'), ('replicationdatetime', 'Date'), ('business_model', 'String'), ('batch_run_date', 'Date')])
     globalMap["tDBInput_4_NB_LINE"] = df_out1.count()
     # --- tMap tMap_2
-    _m = df_out1.alias('out1')
+    _m = df_out1.withColumn("__flow_order", F.monotonically_increasing_id()).alias('out1')
     _m = _m.withColumn("__var_transaction_id_flg", F.when(ISNULL(F.col("out1.transaction_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_policy_no_flg", F.when(ISNULL(F.col("out1.policy_no")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_transaction_type_flg", F.when(ISNULL(F.col("out1.transaction_type")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_transaction_date_null_flg", F.when(ISNULL(F.col("out1.transaction_date")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_transaction_date_flg", isDate(F.col("out1.transaction_date").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_transaction_date_flg", isDate(F.coalesce(F.date_format(F.col("out1.transaction_date"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_transaction_reporting_date_null_flg", F.when(ISNULL(F.col("out1.transaction_reporting_date")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_transaction_reporting_date_flg", isDate(F.col("out1.transaction_reporting_date").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_transaction_reporting_date_flg", isDate(F.coalesce(F.date_format(F.col("out1.transaction_reporting_date"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_cont_no_flg", F.when(ISNULL(F.col("out1.cont_no")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_cont_yymm_flg", F.when(ISNULL(F.col("out1.cont_yymm")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_nop_flg", F.when(ISNULL(F.col("out1.nop")), F.lit(False)).otherwise(F.lit(True)))
@@ -602,7 +602,7 @@ GROUP BY
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_transaction_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_id_mess"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_type_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_type_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_date_null_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_date_mess"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_transaction_reporting_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_reporting_date_null_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_reporting_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_reporting_date_mess"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_cont_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_cont_no_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_cont_yymm_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_cont_yymm_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_nop_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_nop_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_policy_nol_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_nol_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_net_premium_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_net_premium_mess"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_transaction_id_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_transaction_id_mess")), F.when((F.col("__var_policy_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_mess")))), F.when((F.col("__var_transaction_type_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_type_mess")))), F.when((F.col("__var_transaction_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_date_null_mess")))), F.when((F.col("__var_transaction_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_date_mess")))), F.when((F.col("__var_transaction_reporting_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_reporting_date_null_mess")))), F.when((F.col("__var_transaction_reporting_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_reporting_date_mess")))), F.when((F.col("__var_cont_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_cont_no_mess")))), F.when((F.col("__var_cont_yymm_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_cont_yymm_mess")))), F.when((F.col("__var_nop_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_nop_mess")))), F.when((F.col("__var_policy_nol_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_nol_mess")))), F.when((F.col("__var_net_premium_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_net_premium_mess")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_main_flow = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.lit('no').alias('deletion_status'),
     getCurrentDate().alias('creation_date_and_time'),
@@ -713,7 +713,11 @@ def sj_tDBInput_6():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row14 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason
@@ -802,7 +806,7 @@ FROM (
     CASE
       WHEN SUBSTRING(cus.`CONT_NO`, 1, 1) = '3'
       THEN 'B2C'
-      WHEN cus.`IS_MASTER_POLICY_CONCEPT` IN ('2', '4')
+      WHEN cus.`IS_MASTER_POLICY_CONCEPT` IN (2, 4)
       THEN 'B2O'
       WHEN cus.`IS_MASTER_POLICY_CONCEPT` IS NULL
       THEN 'B2B'
@@ -847,14 +851,14 @@ WHERE
     df_row2 = talend_schema(df_row2, [('transaction_id', 'String'), ('policy_no', 'String'), ('transaction_type', 'String'), ('transaction_date', 'Date'), ('transaction_reporting_date', 'Date'), ('cont_no', 'String'), ('cont_yymm', 'String'), ('nop', 'Integer'), ('policy_nol', 'Integer'), ('net_premium', 'BigDecimal'), ('gross_premium', 'Integer'), ('upd_date_bf_txn', 'Date'), ('create_date_src', 'Date'), ('replicationdatetime', 'Date'), ('business_model', 'String'), ('batch_run_date', 'Date'), ('gl_new_collect', 'String')])
     globalMap["tDBInput_5_NB_LINE"] = df_row2.count()
     # --- tMap tMap_5
-    _m = df_row2.alias('row2')
+    _m = df_row2.withColumn("__flow_order", F.monotonically_increasing_id()).alias('row2')
     _m = _m.withColumn("__var_transaction_id_flg", F.when(ISNULL(F.col("row2.transaction_id")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_policy_no_flg", F.when(ISNULL(F.col("row2.policy_no")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_transaction_type_flg", F.when(ISNULL(F.col("row2.transaction_type")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_transaction_date_null_flg", F.when(ISNULL(F.col("row2.transaction_date")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_transaction_date_flg", isDate(F.col("row2.transaction_date").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_transaction_date_flg", isDate(F.coalesce(F.date_format(F.col("row2.transaction_date"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_transaction_reporting_date_null_flg", F.when(ISNULL(F.col("row2.transaction_reporting_date")), F.lit(False)).otherwise(F.lit(True)))
-    _m = _m.withColumn("__var_transaction_reporting_date_flg", isDate(F.col("row2.transaction_reporting_date").cast("string"), 'EEE MMM dd HH:mm:ss zzz yyyy'))
+    _m = _m.withColumn("__var_transaction_reporting_date_flg", isDate(F.coalesce(F.date_format(F.col("row2.transaction_reporting_date"), "EEE MMM dd HH:mm:ss zzz yyyy"), F.lit("null")), 'EEE MMM dd HH:mm:ss zzz yyyy'))
     _m = _m.withColumn("__var_cont_no_flg", F.when(ISNULL(F.col("row2.cont_no")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_cont_yymm_flg", F.when(ISNULL(F.col("row2.cont_yymm")), F.lit(False)).otherwise(F.lit(True)))
     _m = _m.withColumn("__var_nop_flg", F.when(ISNULL(F.col("row2.nop")), F.lit(False)).otherwise(F.lit(True)))
@@ -876,7 +880,7 @@ WHERE
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_transaction_id_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_id_mess"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_type_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_type_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_date_null_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_date_mess"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_transaction_reporting_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_reporting_date_null_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_transaction_reporting_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_transaction_reporting_date_mess"), F.lit(' invalid format')), F.lit(' ; ')))), F.when((F.col("__var_cont_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_cont_no_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_cont_yymm_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_cont_yymm_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_nop_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_nop_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_policy_nol_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_nol_mess"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_net_premium_mess") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_net_premium_mess"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_flag", F.when((F.col("__var_rejection_reason").contains(F.lit('is null')) & (~F.col("__var_rejection_reason").contains(F.lit('invalid format')))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_transaction_id_mess") == F.lit('')), F.lit('')).otherwise(F.col("__var_transaction_id_mess")), F.when((F.col("__var_policy_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_mess")))), F.when((F.col("__var_transaction_type_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_type_mess")))), F.when((F.col("__var_transaction_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_date_null_mess")))), F.when((F.col("__var_transaction_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_date_mess")))), F.when((F.col("__var_transaction_reporting_date_null_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_reporting_date_null_mess")))), F.when((F.col("__var_transaction_reporting_date_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_transaction_reporting_date_mess")))), F.when((F.col("__var_cont_no_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_cont_no_mess")))), F.when((F.col("__var_cont_yymm_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_cont_yymm_mess")))), F.when((F.col("__var_nop_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_nop_mess")))), F.when((F.col("__var_policy_nol_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_nol_mess")))), F.when((F.col("__var_net_premium_mess") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_net_premium_mess")))))
-    _m = _m.withColumn("__var_rejection_id", _stub("Eec698c7122"))
+    _m = sequence_when(_m, "__var_rejection_id", 's1', (context.max_rejection_id + 1), 1, (F.col("__var_identifier") == F.lit(False)), F.lit(0))  # Numeric.sequence, row by row
     df_copyOfcopyOfmain_flow_0 = _m.filter((F.col("__var_identifier") | (F.col("__var_flag") == F.lit(False)))).select(
     F.lit('no').alias('deletion_status'),
     getCurrentDate().alias('last_updated_date_and_time'),
@@ -981,7 +985,11 @@ def sj_tDBInput_8():
     # schema log_db resolved at translation time from context.targetdblogschema
     df_row22 = by_position(read_sql(f"""
 SELECT
-  ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '') AS rejection_reason
+  CASE
+    WHEN COUNT(rejection_reason) = 0
+    THEN NULL
+    ELSE ARRAY_JOIN(COLLECT_LIST(CAST(rejection_reason AS STRING)), '')
+  END AS rejection_reason
 FROM (
   SELECT DISTINCT
     rejection_reason

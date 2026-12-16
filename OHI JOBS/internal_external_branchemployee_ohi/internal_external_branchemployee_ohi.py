@@ -592,7 +592,7 @@ LEFT JOIN (
   ON CAST(`P`.`APPLICATION_ID` AS STRING) = HCCL.`MaxAppNo` AND HCCL.`RWN` = 1
 WHERE
   `P`.is_deleted = 'N'
-  AND NOT CAST(`P`.`APPLICATION_ID` AS STRING) IN ('99999999999999')
+  AND NOT CAST(`P`.`APPLICATION_ID` AS STRING) IN (99999999999999)
   AND `P`.`VERSION` = 1
 """), ['ID', 'CODE', 'application_id', 'application_logged_date', 'upd_datetime_src', 'create_datetime_src', 'policy_number', 'CHANNEL_DESCR', 'bancaotc_referrer_id', 'bancaotc_channel', 'hdfclms_createdby', 'hdfclms_tsebdrcode', 'hdfclms_sub_channel', 'hdfclms_channel', 'bancaotclive_referrer_idlg', 'bancaotclive_referrer_idrm', 'bancaotclive_assignedtouser', 'bancaotclive_g_createduserrole', 'bancaotclive_g_sourcingtype', 'hdfclms_bankverifierid', 'wdms_branch_name', 'reference_code', 'cif_number', 'sourcing_segment_name', 'sourcing_sub_segment_name'])
     df_row1 = talend_schema(df_row1, [('ID', 'BigDecimal'), ('CODE', 'BigDecimal'), ('application_id', 'String'), ('application_logged_date', 'Date'), ('upd_datetime_src', 'Date'), ('create_datetime_src', 'Date'), ('policy_number', 'String'), ('CHANNEL_DESCR', 'String'), ('bancaotc_referrer_id', 'String'), ('bancaotc_channel', 'String'), ('hdfclms_createdby', 'String'), ('hdfclms_tsebdrcode', 'String'), ('hdfclms_sub_channel', 'String'), ('hdfclms_channel', 'String'), ('bancaotclive_referrer_idlg', 'String'), ('bancaotclive_referrer_idrm', 'String'), ('bancaotclive_assignedtouser', 'String'), ('bancaotclive_g_createduserrole', 'String'), ('bancaotclive_g_sourcingtype', 'String'), ('hdfclms_bankverifierid', 'String'), ('wdms_branch_name', 'String'), ('reference_code', 'String'), ('cif_number', 'String'), ('sourcing_segment_name', 'String'), ('sourcing_sub_segment_name', 'String')])
@@ -1091,7 +1091,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT CAST(`APPLICATION_ID` AS STRING) IN ('99999999999999')
+    NOT CAST(`APPLICATION_ID` AS STRING) IN (99999999999999)
   GROUP BY
     `DERIVED_APPLICATION_ID`
 )

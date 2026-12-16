@@ -406,7 +406,7 @@ WITH ranked AS (
 SELECT
   policy_no,
   member_id,
-  SUM(CASE WHEN gl_account IN ('90191080', '61011010') THEN amount ELSE 0 END) AS net_premium
+  SUM(CASE WHEN gl_account IN (90191080, 61011010) THEN amount ELSE 0 END) AS net_premium
 FROM premium_raw
 GROUP BY
   policy_no,
@@ -629,7 +629,7 @@ LEFT JOIN `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICY
   ON d.`BASE_TABLE_ID` = `EM`.`ENROLLMENTS_BV_ID` AND d.is_deleted = 'N'
 WHERE
   `P`.`POLICY_NUMBER` IS NOT NULL
-  AND NOT `P`.`POLICY_NUMBER` IN ('63183794202500', '63513541202600')
+  AND NOT `P`.`POLICY_NUMBER` IN (63183794202500, 63513541202600)
 """), ['cont_no', 'policy_number', 'master_policy_number', 'application_number', 'membership_id', 'member_no', 'full_name', 'dob', 'age', 'product_name', 'policy_end_date', 'policy_start_date', 'member_effective_date', 'member_start_date', 'term_date', 'BASE_SI', 'PA_SI', 'mbr_pa_opted', 'enrollments_bv_id', 'previouspolicyindicator'])
     df_row1 = talend_schema(df_row1, [('cont_no', 'String'), ('policy_number', 'String'), ('master_policy_number', 'String'), ('application_number', 'String'), ('membership_id', 'String'), ('member_no', 'String'), ('full_name', 'String'), ('dob', 'Date'), ('age', 'BigDecimal'), ('product_name', 'String'), ('policy_end_date', 'Date'), ('policy_start_date', 'Date'), ('member_effective_date', 'Date'), ('member_start_date', 'Date'), ('term_date', 'Date'), ('BASE_SI', 'BigDecimal'), ('PA_SI', 'BigDecimal'), ('mbr_pa_opted', 'BigDecimal'), ('enrollments_bv_id', 'BigDecimal'), ('previouspolicyindicator', 'String')])
     # --- tPostgresqlInput tDBInput_6 (OHI_INSURABLE_ENTITIES_BV)
@@ -681,7 +681,7 @@ GROUP BY
     df_out2 = _m.select(
     F.col("row1.membership_id").alias('membership_id'),
     F.col("row1.member_no").alias('member_no'),
-    F.when((jcompare_col(F.col("row1.member_start_date"), F.col("row1.policy_start_date")) < F.lit(0)), F.col("row1.policy_start_date")).otherwise(F.col("row1.member_start_date")).alias('member_start_date'),
+    F.when((compareDate_col(F.col("row1.member_start_date"), F.col("row1.policy_start_date")) < F.lit(0)), F.col("row1.policy_start_date")).otherwise(F.col("row1.member_start_date")).alias('member_start_date'),
     F.col("row2.member_inception_date").alias('member_inception_date'),
     F.when(ISNULL(F.col("row1.term_date")), F.col("row1.policy_end_date")).otherwise(F.col("row1.term_date")).alias('member_end_date'),
     F.col("row11.member_si").alias('member_si'),
@@ -1034,7 +1034,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) OVER (PARTITION BY `DERIVED_APPLICATION_ID`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT `APPLICATION_ID` IN ('99999999999999')
+    NOT `APPLICATION_ID` IN (99999999999999)
 ), `BASE_POLICIES` AS (
   SELECT
     *
@@ -1224,7 +1224,7 @@ WITH ranked AS (
 SELECT
   policy_no,
   member_id,
-  SUM(CASE WHEN gl_account IN ('90191080', '61011010') THEN amount ELSE 0 END) AS net_premium
+  SUM(CASE WHEN gl_account IN (90191080, 61011010) THEN amount ELSE 0 END) AS net_premium
 FROM premium_raw
 GROUP BY
   policy_no,
@@ -1267,8 +1267,8 @@ WITH `INC` AS (
           `POLICY_NUMBER`
         FROM `INC_POLNO`
       )
-      AND NOT pb.`APPLICATION_ID` IN ('99999999999999')
-      AND NOT pb.`POLICY_NUMBER` IN ('63183794202500', '63513541202600')
+      AND NOT pb.`APPLICATION_ID` IN (99999999999999)
+      AND NOT pb.`POLICY_NUMBER` IN (63183794202500, 63513541202600)
   ) AS r
   WHERE
     r.`ANCHOR_RN` = 1 AND r.`ID` IN (
@@ -1438,31 +1438,39 @@ LEFT JOIN (
 SELECT
   `BASE_TABLE_ID`,
   LEFT(
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_TYPE_DESCR` AS STRING) AS v)
-          )
+    CASE
+      WHEN COUNT(`EXCLUSION_TYPE_DESCR`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_TYPE_DESCR` AS STRING) AS v)
+            )
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '~ '
-    ),
+        '~ '
+      )
+    END,
     3000
   ) AS `EXCLUSION_TYPE_DESCR`,
   LEFT(
-    ARRAY_JOIN(
-      TRANSFORM(
-        ARRAY_SORT(
-          COLLECT_LIST(
-            STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_DESCR_DESCR` AS STRING) AS v)
-          )
+    CASE
+      WHEN COUNT(`EXCLUSION_DESCR_DESCR`) = 0
+      THEN NULL
+      ELSE ARRAY_JOIN(
+        TRANSFORM(
+          ARRAY_SORT(
+            COLLECT_LIST(
+              STRUCT(`EXCLUSION_START_DATE` AS k0, CAST(`EXCLUSION_DESCR_DESCR` AS STRING) AS v)
+            )
+          ),
+          x -> x.v
         ),
-        x -> x.v
-      ),
-      '~ '
-    ),
+        '~ '
+      )
+    END,
     3000
   ) AS policy_exclusion
 FROM `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICY_ENROLLMENTS_DR_EXCLUSIONDETAILS_BV
@@ -1485,7 +1493,7 @@ WITH `POL_POLICIES_DERIVED` AS (
     MIN(`VERSION`) OVER (PARTITION BY `DERIVED_APPLICATION_ID`) AS `MIN_VERSION`
   FROM `POL_POLICIES_DERIVED`
   WHERE
-    NOT `APPLICATION_ID` IN ('99999999999999')
+    NOT `APPLICATION_ID` IN (99999999999999)
 ), `BASE_POLICIES` AS (
   SELECT
     *
@@ -1562,7 +1570,7 @@ LEFT JOIN `nivabupa_{env}_ohi_policy_catalog`.nivabupa_ohi_policy_raw.POL_POLICY
     df_copyOfout2 = _m.select(
     F.col("row8.membership_id").alias('membership_id'),
     F.col("row8.member_no").alias('member_no'),
-    F.when((jcompare_col(F.col("row8.member_start_date"), F.col("row8.policy_start_date")) < F.lit(0)), F.col("row8.policy_start_date")).otherwise(F.col("row8.member_start_date")).alias('member_start_date'),
+    F.when((compareDate_col(F.col("row8.member_start_date"), F.col("row8.policy_start_date")) < F.lit(0)), F.col("row8.policy_start_date")).otherwise(F.col("row8.member_start_date")).alias('member_start_date'),
     F.col("row12.member_inception_date").alias('member_inception_date'),
     F.when(ISNULL(F.col("row8.term_date")), F.col("row8.policy_end_date")).otherwise(F.col("row8.term_date")).alias('member_end_date'),
     F.col("row13.member_si").alias('member_si'),
