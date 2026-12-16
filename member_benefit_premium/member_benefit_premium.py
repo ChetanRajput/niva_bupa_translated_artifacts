@@ -58,22 +58,22 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'rejected_records_table': 'String',
  'config_file_path': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '01-01-1900 00:00',
  'source_system': 'MAXIMUS',
- 'source_system2': None,
+ 'source_system2': '',
  'source_table_name': 'BF_MBR_PAYSHD_V',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
- 'sourcedbmainschema2': None,
+ 'sourcedbmainschema2': '',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'member_benefit_premium',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -81,22 +81,22 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'toemail': None,
  'sourcedbmainschema3': 'File_Staging',
  'source_system3': 'File_Staging',
- 'targetdbmainschema2': None,
+ 'targetdbmainschema2': '',
  'loop_count': None,
  'rwn': '1',
- 'para_table': None,
- 'para_column': None,
- 'para_name': None,
- 'max_date1': None,
- 'max_date2': None,
- 'max_date3': None,
- 'max_date4': None,
- 'last_load_date': None,
+ 'para_table': '',
+ 'para_column': '',
+ 'para_name': '',
+ 'max_date1': '',
+ 'max_date2': '',
+ 'max_date3': '',
+ 'max_date4': '',
+ 'last_load_date': '',
  'max_rejection_id': None,
  'flag': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
- 'temp_path': None,
+ 'temp_path': '',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
@@ -565,6 +565,7 @@ WHERE
     for _it_tFlowToIterate_1, _row in enumerate(df_row10.collect(), 1):
         globalMap["tFlowToIterate_1_CURRENT_ITERATION"] = _it_tFlowToIterate_1
         globalMap["tFlowToIterate_1_NB_LINE"] = _it_tFlowToIterate_1
+        row10 = _row.asDict()
         globalMap.update({'row10' + "." + _k: _v for _k, _v in _row.asDict().items()})
         # --- tLogRow tLogRow_1
         # tLogRow tLogRow_1 is deactivated in Talend
@@ -596,6 +597,7 @@ def sj_tHashInput_1():
     _m = _m.withColumn("__var_identifier", F.when(((((((F.col("__var_doc_no_flg") == F.lit(True)) & (F.col("__var_policy_no_flg") == F.lit(True))) & (F.col("__var_mbr_no_flg") == F.lit(True))) & (F.col("__var_min_crt_date_flg") == F.lit(True))) & (F.col("__var_benefit_name_flg") == F.lit(True))) & (F.col("__var_benefit_premium_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doc_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_mbr_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_mbr_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_min_crt_date_msg"), F.lit(' is null')))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_premium_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doc_no_msg")), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_msg")))), F.when((F.col("__var_mbr_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_mbr_no_msg")))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_min_crt_date_msg")))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_name_msg")))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_premium_msg")))))
+    _m = _m.withColumn("__var_rejection_id", F.lit(None).cast('int'))  # empty Var: null like Talend
     df_out2 = _m.filter(F.col("__var_identifier")).select(
     F.col("row2.DOC_NO").alias('transaction_id'),
     F.lit('').alias('business_model'),
@@ -696,6 +698,7 @@ WHERE
     for _it_tFlowToIterate_2, _row in enumerate(df_row8.collect(), 1):
         globalMap["tFlowToIterate_2_CURRENT_ITERATION"] = _it_tFlowToIterate_2
         globalMap["tFlowToIterate_2_NB_LINE"] = _it_tFlowToIterate_2
+        row8 = _row.asDict()
         globalMap.update({'row8' + "." + _k: _v for _k, _v in _row.asDict().items()})
         # --- tLogRow tLogRow_2
         # tLogRow tLogRow_2 is deactivated in Talend
@@ -742,6 +745,7 @@ def sj_tHashInput_2():
     _m = _m.withColumn("__var_identifier", F.when(((((((F.col("__var_doc_no_flg") == F.lit(True)) & (F.col("__var_policy_no_flg") == F.lit(True))) & (F.col("__var_mbr_no_flg") == F.lit(True))) & (F.col("__var_min_crt_date_flg") == F.lit(True))) & (F.col("__var_benefit_name_flg") == F.lit(True))) & (F.col("__var_benefit_premium_flg") == F.lit(True))), F.lit(True)).otherwise(F.lit(False)))
     _m = _m.withColumn("__var_rejection_reason", concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_doc_no_msg"), F.lit(' is null')), F.lit(' ; '))), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_policy_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_mbr_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_mbr_no_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.col("__var_min_crt_date_msg"), F.lit(' is null')))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_name_msg"), F.lit(' is null')), F.lit(' ; ')))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(concat_java(F.col("__var_benefit_premium_msg"), F.lit(' is null')), F.lit(' ; ')))))
     _m = _m.withColumn("__var_source_field", concat_java(concat_java(concat_java(concat_java(concat_java(F.when((F.col("__var_doc_no_msg") == F.lit('')), F.lit('')).otherwise(F.col("__var_doc_no_msg")), F.when((F.col("__var_policy_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_policy_no_msg")))), F.when((F.col("__var_mbr_no_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_mbr_no_msg")))), F.when((F.col("__var_min_crt_date_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_min_crt_date_msg")))), F.when((F.col("__var_benefit_name_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_name_msg")))), F.when((F.col("__var_benefit_premium_msg") == F.lit('')), F.lit('')).otherwise(concat_java(F.lit(' ; '), F.col("__var_benefit_premium_msg")))))
+    _m = _m.withColumn("__var_rejection_id", F.lit(None).cast('int'))  # empty Var: null like Talend
     df_copyOfout2 = _m.filter(F.col("__var_identifier")).select(
     F.col("row11.DOC_NO").alias('transaction_id'),
     F.lit('').alias('business_model'),

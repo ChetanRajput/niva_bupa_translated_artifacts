@@ -45,37 +45,37 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'environment': 'String',
  'last_load_date_main': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'dbclass': None,
- 'dbdatabase': None,
- 'dbschema': None,
- 'dbservicename': None,
- 'enddateload': None,
+ 'dbclass': '',
+ 'dbdatabase': '',
+ 'dbschema': '',
+ 'dbservicename': '',
+ 'enddateload': '',
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
- 'saltkey': None,
- 'startdateload': None,
+ 'saltkey': '',
+ 'startdateload': '',
  'starttime': None,
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
  'targetdbmainschema': 'cur_sales',
  'toemail': None,
- 'last_load_date': None,
- 'load_from_date': None,
+ 'last_load_date': '',
+ 'load_from_date': '',
  'source_system': 'OHI_POLICY',
- 'source_table_name': None,
+ 'source_table_name': '',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'OHI_POLICY',
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'policy_benefit_limit',
- 'incremental_end_datetime': None,
+ 'incremental_end_datetime': '',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'control_table': 'control_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
  'config_file_path': '"/home/nivanewbi/context_policy_benefit_limit_ohi.csv"',
  'environment': 'prod',
- 'last_load_date_main': None}  # non-secret values from the Talend context file
+ 'last_load_date_main': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -1082,15 +1082,10 @@ def sj_tDBRow_1():
     globalMap["__current_component"] = 'tDBRow_1'
     # --- tPostgresqlRow tDBRow_1
     # 3 statements, run in order
-    run_sql(f"""
-SET work_mem = '512MB'
-""")
-    run_sql(f"""
-SET enable_nestloop = off
-""")
-    run_sql(f"""
-SET max_parallel_workers_per_gather = 4
-""")
+    # SET work_mem: Postgres performance setting, nothing to do on Spark
+    # SET enable_nestloop: Postgres performance setting, nothing to do on Spark
+    # SET max_parallel_workers_per_gather: Postgres performance setting, nothing to do on Spark
+    pass
     sj_tDBInput_4()  # COMPONENT_OK tDBRow_1 -> tDBInput_4
 
 def sj_tDBInput_3():

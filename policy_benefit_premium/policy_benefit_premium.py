@@ -59,22 +59,22 @@ CONTEXT_TYPES = {'dayscount': 'Integer',
  'config_file_path': 'String',
  'incremental_end_datetime': 'String'}
 CONTEXT_DEFAULTS = {'dayscount': None,
- 'enddateload': None,
+ 'enddateload': '',
  'endtime': None,
  'fromemail': None,
  'fullload': None,
  'incrementalload': None,
  'load_from_date': '1900-01-01 00:00:00',
  'source_system': 'MAXIMUS',
- 'source_system2': None,
+ 'source_system2': '',
  'source_table_name': 'BF_MBR_PAYSHD_V',
  'sourcedbdatabase': 'postgres',
  'sourcedbmainschema': 'MAXIMUS',
- 'sourcedbmainschema2': None,
+ 'sourcedbmainschema2': '',
  'sourcedbserver': '172.23.119.185',
- 'startdateload': None,
+ 'startdateload': '',
  'starttime': None,
- 'table_name': None,
+ 'table_name': '',
  'target_table_name': 'policy_benefit_premium',
  'targetdbdatabase': 'postgres',
  'targetdblogschema': 'log_db',
@@ -82,28 +82,28 @@ CONTEXT_DEFAULTS = {'dayscount': None,
  'toemail': None,
  'sourcedbmainschema3': 'File_Staging',
  'source_system3': 'File_Staging',
- 'targetdbmainschema2': None,
+ 'targetdbmainschema2': '',
  'loop_count': None,
  'rwn': '1',
- 'para_table': None,
- 'para_column': None,
- 'para_name': None,
- 'max_date1': None,
- 'max_date2': None,
- 'max_date3': None,
- 'max_date4': None,
- 'last_load_date': None,
+ 'para_table': '',
+ 'para_column': '',
+ 'para_name': '',
+ 'max_date1': '',
+ 'max_date2': '',
+ 'max_date3': '',
+ 'max_date4': '',
+ 'last_load_date': '',
  'max_rejection_id': None,
  'flag': None,
- 'rejection_reason': None,
+ 'rejection_reason': '',
  'rejected_count': None,
- 'temp_path': None,
+ 'temp_path': '',
  'control_table': 'control_prod',
  'ods_data_load_status_table': 'ods_data_load_status_prod',
  'error_logs_table': 'error_logs',
  'rejected_records_table': 'rejected_records',
  'config_file_path': '/home/nivanewbi/context_policy_benefit_premium_preprod.csv',
- 'incremental_end_datetime': None}  # non-secret values from the Talend context file
+ 'incremental_end_datetime': ''}  # non-secret values from the Talend context file
 context = load_context(CONTEXT_DEFAULTS, globals().get("dbutils"), types=CONTEXT_TYPES)
 env = context.get("env") or job_param(globals().get("dbutils"), "env", "dev")
 pid, rootPid, fatherPid = run_ids(globals().get("dbutils"))
@@ -561,6 +561,7 @@ WHERE
     for _it_tFlowToIterate_1, _row in enumerate(df_row10.collect(), 1):
         globalMap["tFlowToIterate_1_CURRENT_ITERATION"] = _it_tFlowToIterate_1
         globalMap["tFlowToIterate_1_NB_LINE"] = _it_tFlowToIterate_1
+        row10 = _row.asDict()
         globalMap.update({'row10' + "." + _k: _v for _k, _v in _row.asDict().items()})
         # --- tRowGenerator tRowGenerator_1
         sj_tDBInput_11()  # COMPONENT_OK tRowGenerator_1 -> tDBInput_11
@@ -687,6 +688,7 @@ WHERE
     for _it_tFlowToIterate_2, _row in enumerate(df_row8.collect(), 1):
         globalMap["tFlowToIterate_2_CURRENT_ITERATION"] = _it_tFlowToIterate_2
         globalMap["tFlowToIterate_2_NB_LINE"] = _it_tFlowToIterate_2
+        row8 = _row.asDict()
         globalMap.update({'row8' + "." + _k: _v for _k, _v in _row.asDict().items()})
         # --- tRowGenerator tRowGenerator_2
         sj_tDBInput_2()  # COMPONENT_OK tRowGenerator_2 -> tDBInput_2
